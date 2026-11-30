@@ -104,4 +104,4 @@ Relationships (e.g. order↔product) add `left_external_id` / `right_external_id
 | Duplicated people | `external_id` not stable (e.g. email used as id) | Use the immutable PK, cast to text |
 | Segment counts drift from source | Replica/sync lag or timezone mismatch in cursor | Compare with lag tolerance; store cursors in UTC |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model. Building audiences on top: `cdp-and-segments`.
+See the `boom-overview` skill for the domain model. Building audiences on top: `cdp-and-segments`.

@@ -44,4 +44,4 @@ description: Use when the user wants to analyze or learn from a Boom initiative 
 | `initiatives_summary` empty | Initiative not launched or no completions yet | Check `initiatives_get` status; report timeline instead |
 | Transcript has only outbound messages | Participant never replied | Count as non-responder, not as negative feedback |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+See the `boom-overview` skill for the domain model.

@@ -7,7 +7,7 @@ description: Use when a flow spans several initiatives and a live WhatsApp conve
 
 Every initiative has one objective and one agent. When a conversation needs a different job partway through, don't stretch one journey to do both. End the run in one initiative and hand the live conversation to another with a **Route to initiative** step (`ROUTE_TO_INITIATIVE`). The person stays on the same WhatsApp number and the same thread; from that point the target initiative's agent answers.
 
-Build the individual journeys with [`design-journey`](../design-journey/SKILL.md). This skill covers what is specific to the handoff.
+Build the individual journeys with `design-journey`. This skill covers what is specific to the handoff.
 
 ## Tools used
 
@@ -103,4 +103,4 @@ A route that can't happen never fails the source run. The source run ends, the c
 3. Show the user the plan and get an explicit yes, then `journeys_publish` with `confirm: true`. Publish checks the target and refuses an id from another organization, an archived initiative, the journey's own initiative or a Transactional with `route_target_invalid`. The message names the step, so fix its `initiativeId` and publish again.
 4. After real traffic, read `initiatives_participant_steps_list` for a participant in the router. The route step shows whether they were handed off and, if not, the reason. Then find them in the target with `initiatives_participants_list`.
 
-See [`design-journey`](../design-journey/SKILL.md) for node kinds and publishing, and [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+See `design-journey` for node kinds and publishing, and the `boom-overview` skill for the domain model.

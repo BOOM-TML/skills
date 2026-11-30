@@ -85,4 +85,4 @@ Inbound has no authoring skill because there's nothing to author: when a custome
 - Spanish-first: >98% of production initiatives run in Spanish (`language: "es"` is the default). Phone numbers are E.164 (`+5215512345678`).
 - Two things the customer sees that this API doesn't cover: the **shared inbox**, where a person takes over an escalated conversation, and the **knowledge base** that briefs the agent. Send them to the Boom app for those rather than inventing tools.
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the full domain model and vocabulary rules.
+See [`references/domain-model.md`](references/domain-model.md) for the full domain model and vocabulary rules.

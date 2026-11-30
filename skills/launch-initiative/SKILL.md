@@ -1,6 +1,6 @@
 ---
 name: launch-initiative
-description: Use when the user wants to launch, start, or set up a NEW initiative on Boom, an AI conversation with a group of customers over WhatsApp, for any job: winning back customers who dropped off, qualifying leads, onboarding, collecting documents or data, NPS follow-up, product research. Covers the objective, context and guiding questions, the opening template, enrolling participants, and launching. For an initiative that already exists, use manage-participants or analyze-results.
+description: "Use when the user wants to launch, start, or set up a NEW initiative on Boom, an AI conversation with a group of customers over WhatsApp, for any job: winning back customers who dropped off, qualifying leads, onboarding, collecting documents or data, NPS follow-up, product research. Covers the objective, context and guiding questions, the opening template, enrolling participants, and launching. For an initiative that already exists, use manage-participants or analyze-results."
 ---
 
 # Launch an Initiative
@@ -153,4 +153,4 @@ Pattern from winners: Q1 = the core "why" (DEEP), Q2 = reaction to the concrete 
 | Participant `context` rejected | Keys don't match `contextSchema` | Align keys exactly (case-sensitive) |
 | Interviews feel generic | `context` missing blocks 2/4/5 of the formula | Rewrite context; quote the actual artifacts participants saw |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+See the `boom-overview` skill for the domain model.

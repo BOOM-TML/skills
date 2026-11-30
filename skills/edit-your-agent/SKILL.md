@@ -1,6 +1,6 @@
 ---
 name: edit-your-agent
-description: Use when someone wants to change how their Boom AI agent behaves or what it knows (a rule, its tone, a procedure, a fact, a term), or asks why it said something, through Boom's org_context_* MCP tools. Triggers: "edit the agent", "the agent shouldn't say that", "why did the agent answer that", "cambiar cómo responde el agente", "que el agente no diga eso". Not for campaign, journey, initiative or template settings.
+description: "Use when someone wants to change how their Boom AI agent behaves or what it knows (a rule, its tone, a procedure, a fact, a term), or asks why it said something, through Boom's org_context_* MCP tools. Triggers: \"edit the agent\", \"the agent shouldn't say that\", \"why did the agent answer that\", \"cambiar cómo responde el agente\", \"que el agente no diga eso\". Not for campaign, journey, initiative or template settings."
 ---
 
 # Edit your Boom agent
