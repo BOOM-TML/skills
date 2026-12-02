@@ -347,6 +347,26 @@ clientes), y luego que le pida al chat de Agent Studio "comparte <nombre del arc
 por <tema>". Studio puede encontrar el archivo guardado por nombre y escribe la regla con
 el id correcto. No escribas un enlace `asset:` con un id adivinado o inventado.
 
+## Hacer que el agente ofrezca una lista (WhatsApp)
+
+En WhatsApp el agente puede enviar una elección como mensaje de lista: un botón que
+abre un menú, y el cliente toca una opción. Necesita que la organización tenga los
+mensajes de lista activados (los activa Boom; pregunta si el usuario no lo sabe).
+Cuando están activos, el agente ya conoce el formato, así que la instrucción solo
+dice **qué** ofrecer y **cuándo**: "Cuando un cliente pregunte cómo pagar, ofrece
+nuestros planes de pago como lista: …".
+
+Mantén cada opción dentro de los límites de WhatsApp, o el agente envía las mismas
+opciones como lista numerada en texto:
+
+- De 1 a 10 opciones por lista, cada título único y de máximo 24 caracteres.
+- Una descripción opcional por opción, de máximo 72 caracteres (ahí van precio y condiciones).
+- Sin enlaces ni archivos en ese mensaje, y solo como respuesta al cliente.
+
+En Instagram, Messenger, SMS, email y chat web las opciones siempre salen como lista
+numerada. No le prometas al usuario una lista en el primer mensaje de una campaña:
+WhatsApp no lo permite ahí.
+
 ## Segmentos: rutas a datos relacionados
 
 Los segmentos se arman por completo con las herramientas `segments_*`; nada requiere
@@ -376,7 +396,7 @@ a través de otro objeto, pon en `path` la ruta, salto por salto desde la person
 
 | Solicitud | A dónde va |
 |---|---|
-| Journeys | las herramientas `journeys_*`. Un disparador por segmento (`journeys_set_trigger`) recibe el `id` del segmento, tal como lo devuelven `segments_create`, `segments_get` o `segments_list`, no su slug |
+| Journeys | las herramientas `journeys_*`. Un disparador por segmento (`journeys_set_trigger`) recibe el `id` del segmento, tal como lo devuelven `segments_create`, `segments_get` o `segments_list`, no su slug. Para probar las etiquetas de un paso Clasificar comentario con comentarios reales, usa `journeys_classify_comment_test`: como máximo 50 comentarios por llamada, así que recorre una lista más larga en lotes de 50 y si la rechaza por `rate_limited` o `daily_cap_reached`, espera los segundos que indica el error. Como una ejecución real, lee los primeros 500 caracteres de cada comentario |
 | Campañas | las herramientas `initiatives_*` |
 | Segmentos, audiencias | las herramientas `segments_*` (ver arriba) |
 | El objetivo, el contexto, las preguntas, la condición de marcado o la respuesta de identidad de una iniciativa | `initiatives_update`, incluso ya lanzada. `context` y `objective` reemplazan el valor completo: léelo primero y envíalo de vuelta con el cambio. Una iniciativa no tiene tono propio; el tono del agente está en su contexto de agente, que se edita con estas herramientas |
