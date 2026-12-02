@@ -104,7 +104,7 @@ customer is not in yet. Formatting rules ("don't paste a numbered list") do not 
 it; they change how the answer looks, not how much it says. Budget the turn, and mark
 the blocks that are for later.
 
-Optionally: behavioral-science framing ("sé respetuoso y no invasivo al explorar el porqué de su inacción"). Files can be referenced with `[name](asset:<id>)` mentions if uploaded in the app.
+Optionally: behavioral-science framing ("sé respetuoso y no invasivo al explorar el porqué de su inacción"). Files the agent can send are referenced with `[name](asset:<id>)` mentions: find one with `assets_list` / `assets_search` and copy its `assetLink`, or add one first with `assets_upload_url` + `assets_create` (or `assets_create` with a public `url`). Set `shareableWithCustomer` deliberately; CSV and JSON can never be shared. Pass `initiativeId` to keep a file to this initiative.
 
 ## Guiding questions — use the whole schema
 

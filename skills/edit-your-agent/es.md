@@ -33,6 +33,8 @@ Esta guía explica cómo cambiarlos bien.
 | `conversations_list` | Encontrar conversaciones del inbox en cualquier canal por fecha, canal, etiqueta, iniciativa o texto; una fila por conversación con vista previa | lectura |
 | `conversations_transcripts_list` | Transcripciones de muchas conversaciones a la vez (los N mensajes más recientes de cada una, 100 por defecto y hasta 400; `truncated: true` marca un hilo recortado), con los mismos filtros que `conversations_list` | lectura |
 | `agent_session_get` | Lo que hizo el agente en cada turno: su razonamiento, las herramientas de Boom y de la organización que llamó y sus resultados, su respuesta (sin las partes internas) | lectura |
+| `assets_list` / `assets_search` | Encontrar un archivo en la biblioteca privada del agente por nombre, o por lo que contiene, y su `assetLink` | lectura |
+| `assets_upload_url` / `assets_create` | Agregar un archivo a la biblioteca del agente (subido o desde un enlace público); devuelve su `assetLink` | escritura |
 
 Estas son las únicas herramientas para este trabajo.
 
@@ -340,12 +342,34 @@ El agente envía un archivo escribiendo `[Name](asset:<assetId>)` en su respuest
 lo hace cuando una instrucción le muestra ese token exacto. Un nombre o un enlace por sí solo no envía
 nada, y nada le avisa a nadie.
 
-Estas herramientas todavía no pueden hacer esa parte: aquí no se pueden subir archivos, y el id del asset
-no se muestra en el panel de Boom. Pide al usuario que guarde el archivo en el panel
-(Configuración › Archivos, disponible para toda la organización y compartible con
-clientes), y luego que le pida al chat de Agent Studio "comparte <nombre del archivo> cuando los clientes pregunten
-por <tema>". Studio puede encontrar el archivo guardado por nombre y escribe la regla con
-el id correcto. No escribas un enlace `asset:` con un id adivinado o inventado.
+Ese id sale de la biblioteca de archivos de la organización, los archivos privados
+del agente (Configuración › Archivos). No son imágenes de email: un cliente solo
+recibe uno cuando el agente lo envía, y solo si se puede compartir con clientes.
+
+- **El archivo ya está:** búscalo con `assets_list` (por nombre) o `assets_search`
+  (por lo que contiene). Cada resultado trae `assetLink`, el token exacto que hay
+  que citar en la instrucción.
+- **El archivo todavía no está:** agrégalo con `assets_create`. Para un archivo en
+  la computadora del usuario, llama primero a `assets_upload_url` (nombre, tipo y
+  tamaño exacto), sube los bytes con PUT al enlace que devuelve con sus
+  encabezados, y luego llama a `assets_create` con el `uploadId`. Para un enlace
+  https público, pasa `url` a `assets_create` y Boom descarga una copia. Se aceptan
+  imágenes, PDF, video MP4, audio MP3 u Ogg Opus, Excel, Word, CSV, JSON y texto plano,
+  hasta 5 MB las imágenes y 16 MB el resto. Pregunta al usuario si los clientes
+  pueden recibir el archivo y pon `shareableWithCustomer` según su respuesta: no
+  tiene valor por defecto. Los archivos CSV y JSON nunca pueden ser
+  compartibles (WhatsApp no los entrega). Escribe `description` como qué es el archivo y cuándo
+  debe enviarlo el agente. No pases `initiativeId` para un archivo que enviarán
+  las reglas del contexto del agente: un archivo agregado a una iniciativa solo se
+  encuentra en las conversaciones de esa iniciativa, así que una regla aquí no
+  enviaría nada.
+
+Cita solo un archivo cuyo resultado tenga `enabled: true`,
+`shareableWithCustomer: true` e `initiativeId: null`: con cualquier otro el agente
+no envía nada. Luego agrega o edita la instrucción para que cite el `assetLink` ("Cuando un
+cliente pregunte por <tema>, envía [Lista de precios](asset:<id>)"). No escribas un
+enlace `asset:` con un id adivinado o inventado, y nunca pongas un enlace de
+descarga en su lugar: vencen en menos de una hora.
 
 ## Hacer que el agente ofrezca una lista (WhatsApp)
 
