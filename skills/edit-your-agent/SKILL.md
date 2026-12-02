@@ -351,6 +351,25 @@ customers), then ask Agent Studio's chat to "share <file name> when customers as
 about <topic>". Studio can find the saved file by name and writes the rule with
 the right id. Don't write an `asset:` link with a guessed or made-up id.
 
+## Making the agent offer a list (WhatsApp)
+
+On WhatsApp the agent can send a choice as a list message: a button that opens a
+menu, and the customer taps one option. It needs the organization's list messages
+turned on (Boom enables it; ask if the user doesn't know). When it's on, the agent
+already knows the format, so the instruction only says **what** to offer and
+**when**: "When a customer asks how to pay, offer our payment plans as a list: …".
+
+Keep each option inside WhatsApp's limits, or the agent sends the same options as
+a numbered text list instead:
+
+- 1 to 10 options per list, each title unique and at most 24 characters.
+- An optional description per option, at most 72 characters (put price and terms here).
+- No links or files in that message, and only as a reply to the customer.
+
+On Instagram, Messenger, SMS, email and web chat the options always go out as a
+numbered list. Don't promise the user a list in a first campaign message: WhatsApp
+doesn't allow it there.
+
 ## Segments: routes to related data
 
 Segments are built entirely with the `segments_*` tools; nothing needs the Boom
@@ -380,11 +399,13 @@ through another object, set `path` to the route, hop by hop from the person:
 
 | Request | Where it goes |
 |---|---|
-| Journeys | The `journeys_*` tools. A segment trigger (`journeys_set_trigger`) takes the segment's `id`, as `segments_create`, `segments_get` or `segments_list` return it, not its slug |
+| Journeys | The `journeys_*` tools. A segment trigger (`journeys_set_trigger`) takes the segment's `id`, as `segments_create`, `segments_get` or `segments_list` return it, not its slug. To test a Classify comment step's labels on real comments, use `journeys_classify_comment_test`: at most 50 comments a call, so loop over a longer list in batches of 50 and when it is refused for `rate_limited` or `daily_cap_reached`, wait the seconds the error names. Like a live run, it reads the first 500 characters of each comment |
 | Campaigns | The `initiatives_*` tools |
 | Segments, audiences | The `segments_*` tools (see above) |
 | An initiative's objective, context, questions, flag condition or identity answer | `initiatives_update`, even once launched. `context` and `objective` replace the whole value: read it first and send it back with the change. An initiative has no tone of its own; the agent's tone is in its agent context, edited with these tools |
 | WhatsApp or email templates | The `templates_*` (WhatsApp) and `email_templates_*` tools |
+| Images for email templates | The `email_assets_*` tools: `email_assets_list` to browse the library, `email_assets_import` for a public https link, `email_assets_upload_url` + `email_assets_upload_complete` for a file, `email_assets_upload` for a small one (base64). Each returns the `url` for an `image` block's `src` |
+| How an email did: opens, clicks, bounces, unsubscribes | `email_stats_campaign` (one campaign or customer journey), `email_stats_templates` (per template), `email_stats_sends` (every send side by side), `email_stats_deliverability` (the whole organization). `message_logs_list` only has each message's delivery status. Read each answer's `notes` before quoting a number: rates are hidden below 1,000 emails, and untracked opens are not available, never 0% |
 | Channel connections | Boom dashboard |
 | A broken message, missing reply, failed tool | Boom's team, with the conversation |
 | Pricing, contracts, account access, API questions | Boom's team |
