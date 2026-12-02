@@ -47,12 +47,12 @@ Tool names follow `domain_action`; if a call fails with `tool_not_found`, list a
 | `HTTP_REQUEST` | action | Call an external endpoint (your API / a webhook) | `method`, `url` (supports `{{variable}}`), `headers`, `body`, `credentialId`, `timeoutMs` (≤30s), `maxAttempts` (≤5) | `SUCCESS`, `FAILED` |
 | `DISPATCH_EVENT` | action | Record a CDP event for the person | `eventName`, static or bound `properties` | `SENT` |
 | `LOAD_OBJECT` | action | **Look up record**: load one custom object (a merchant's brand, an order) and save it under a name later steps read | `objectType`, `saveAs` (e.g. `brand`), `lookup` (`{ by: "key", keyPath }` or `{ by: "relationship", path }`), `attributes` (1–30), optional `orderBy`. See "Look up a record" | `SENT` (one way out; found / not found is recorded on the step) |
-| `ROUTE_TO_INITIATIVE` | terminal | End the run here and hand the live conversation to another initiative's agent | `initiativeId` (another initiative in the org, not archived, not this one, not a Transactional), optional `context`. Needs a signed-in user over MCP. See [`route-conversations`](../route-conversations/SKILL.md) | — |
+| `ROUTE_TO_INITIATIVE` | terminal | End the run here and hand the live conversation to another initiative's agent | `initiativeId` (another initiative in the org, not archived, not this one, not a Transactional), optional `context`. Needs a signed-in user over MCP. See `route-conversations` | — |
 | `EXIT` | terminal | End the journey | optional `outcome` label | — |
 
 For new journeys, prefer **`WAIT_FOR_REPLY` + `MANAGE_CONVERSATION`** over the legacy `CONVERSATION_BLOCK` — the split gives you separate handles for "never replied" (`TIMEOUT`) vs "replied then the AI closed the conversation" (`CLOSED`), which most follow-up logic needs.
 
-**`SEND_EMAIL` has no reply of its own**, so its successor may not be `WAIT_FOR_REPLY`, `MANAGE_CONVERSATION` or `CONVERSATION_BLOCK` (`SEND_EMAIL_INVALID_SUCCESSOR`). Follow it with a `DELAY`, an `EXIT`, or another send/logic node. Publish refuses it unless its template is PUBLISHED and a From address resolves: `readiness.verified` and `readiness.hasSender` in `journeys_email_templates`, or a `fromSenderIdOverride` that is `usableAsFrom`. Templates are authored with `email_templates_create` / `email_templates_update`, not the WhatsApp `templates_*` tools; see [`email-templates`](../email-templates/SKILL.md).
+**`SEND_EMAIL` has no reply of its own**, so its successor may not be `WAIT_FOR_REPLY`, `MANAGE_CONVERSATION` or `CONVERSATION_BLOCK` (`SEND_EMAIL_INVALID_SUCCESSOR`). Follow it with a `DELAY`, an `EXIT`, or another send/logic node. Publish refuses it unless its template is PUBLISHED and a From address resolves: `readiness.verified` and `readiness.hasSender` in `journeys_email_templates`, or a `fromSenderIdOverride` that is `usableAsFrom`. Templates are authored with `email_templates_create` / `email_templates_update`, not the WhatsApp `templates_*` tools; see `email-templates`.
 
 Routing rule: an edge fires when its `sourceHandle` equals the signal the node emitted. **Every required signal must have exactly one outgoing edge**, which is the #1 publish error. Two handles are optional: `SKIPPED` and `REJECTED` on a send node. Left unwired, the run ends quietly there.
 
@@ -216,7 +216,7 @@ An `ENTRY` can also be `cdp_event`-triggered, which lets your own system decide 
 … MANAGE_CONVERSATION ─CLOSED→ HTTP_REQUEST(POST the collected data to your API) ─SUCCESS→ ROUTE_TO_INITIATIVE(next initiative)
                                                                                   └─FAILED→ EXIT(needs_review)
 ```
-`HTTP_REQUEST` posts to your endpoint (authenticated with a stored credential) and its response is available to later nodes; `ROUTE_TO_INITIATIVE` hands the live conversation to a follow-on initiative's agent (see [`route-conversations`](../route-conversations/SKILL.md)). To start a follow-on initiative without moving the conversation, put a `DISPATCH_EVENT` before the `EXIT` and make that event the other journey's trigger. Either way each initiative stays focused on one job and passes the baton.
+`HTTP_REQUEST` posts to your endpoint (authenticated with a stored credential) and its response is available to later nodes; `ROUTE_TO_INITIATIVE` hands the live conversation to a follow-on initiative's agent (see `route-conversations`). To start a follow-on initiative without moving the conversation, put a `DISPATCH_EVENT` before the `EXIT` and make that event the other journey's trigger. Either way each initiative stays focused on one job and passes the baton.
 
 **7. Load the record, then send it** (white-label branding, an order total):
 ```
@@ -226,7 +226,7 @@ One journey and one template serve every merchant: each run loads its own brand,
 
 ## One objective per initiative
 
-An initiative's conversation is run by the AI toward the **single objective** you set on the initiative. Journeys are great at *routing* (branch, wait, call an API, hand off), but a journey should not try to make one conversation accomplish two different goals — the agent handles a focused objective far better than a split one. When a flow really has two jobs (e.g. "collect the documents" and then, later, "resolve what was wrong with them"), model them as **two initiatives chained by an event or a `ROUTE_TO_INITIATIVE` step** ([`route-conversations`](../route-conversations/SKILL.md)), not one journey with a mode switch.
+An initiative's conversation is run by the AI toward the **single objective** you set on the initiative. Journeys are great at *routing* (branch, wait, call an API, hand off), but a journey should not try to make one conversation accomplish two different goals — the agent handles a focused objective far better than a split one. When a flow really has two jobs (e.g. "collect the documents" and then, later, "resolve what was wrong with them"), model them as **two initiatives chained by an event or a `ROUTE_TO_INITIATIVE` step** (`route-conversations`), not one journey with a mode switch.
 
 A step `goal` on `MANAGE_CONVERSATION` is not a way around this. It focuses one step *within* the objective ("ask for the address first"); it does not give the conversation a second job.
 
@@ -253,4 +253,4 @@ Before publishing (or handing over a spec), verify:
 - **"The run is stuck at a send step"** → the node may be `delivery: "draft"` with a draft waiting. Check `drafts_list` for a PENDING draft on that `nodeId`.
 - **"Person enrolled twice"** → segment-triggered ENTRY without `maxEnrollments` / `enrollmentWindow`.
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model. Template authoring: [`whatsapp-templates`](../whatsapp-templates/SKILL.md), [`email-templates`](../email-templates/SKILL.md). Segments: [`cdp-and-segments`](../cdp-and-segments/SKILL.md).
+See the `boom-overview` skill for the domain model. Template authoring: `whatsapp-templates`, `email-templates`. Segments: `cdp-and-segments`.

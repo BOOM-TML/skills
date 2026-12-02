@@ -196,4 +196,4 @@ After any setup, end by telling the user what's still missing before leads get a
 | Lead got no code | `reveal: "message"` with no published journey, no WhatsApp number, or consent box unticked | Publish the welcome journey; check the phone branch |
 | `CASE` always takes default | Branch values don't match the answers' `en` labels, or the pop-up was never set ACTIVE | Match the `en` labels exactly |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model, [`design-journey`](../design-journey/SKILL.md) for the journey, and [`whatsapp-templates`](../whatsapp-templates/SKILL.md) for the opener.
+See the `boom-overview` skill for the domain model, `design-journey` for the journey, and `whatsapp-templates` for the opener.

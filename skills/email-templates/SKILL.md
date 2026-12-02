@@ -100,4 +100,4 @@ Handles are easy to guess wrong. `DELAY`'s output is **`SENT`**, not `DONE`. Rea
 | A logo shows as a broken image | Bound with no fallback and the record has no `logo_url` | Add `\| default: '<url>'` to the image token |
 | A variable renders blank | The path resolved to nothing for that person | Check the path against `journeys_message_variables` and the person's CDP data |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model and [`design-journey`](../design-journey/SKILL.md) for building the journey around the send.
+See the `boom-overview` skill for the domain model and `design-journey` for building the journey around the send.

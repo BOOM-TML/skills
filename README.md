@@ -102,7 +102,7 @@ Either way, Claude selects the right skill from its `description` — typing the
 
 ## Domain model
 
-Read [`CONTEXT.md`](CONTEXT.md) for Boom's object model and vocabulary (initiatives, participants, journeys, segments).
+Read [`skills/boom-overview/references/domain-model.md`](skills/boom-overview/references/domain-model.md) for Boom's object model and vocabulary (initiatives, participants, journeys, segments).
 
 ## Contributing
 
