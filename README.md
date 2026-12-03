@@ -4,7 +4,7 @@ Agent Skills that teach Claude how to operate [Boom](https://useboom.ai), the in
 
 One central agent per organization does the talking, briefed from your knowledge base. You configure what each conversation is for, so the same pieces cover winning back customers who dropped off, support, product research, onboarding, qualifying leads, collecting documents, NPS follow-up and drip sequences. These skills teach Claude to build and run all of it through Boom's MCP tools: sync your data, build the audience, design the flow, get the opener approved, launch, and read back what customers said as structured data.
 
-WhatsApp is the conversational channel. Email is outbound only for now.
+WhatsApp is the main conversational channel, and Instagram DMs are conversational too (see `instagram-setup`). Email is outbound only for now.
 
 ## Install
 
@@ -96,6 +96,7 @@ Either way, Claude selects the right skill from its `description` — typing the
 | [`lead-capture`](skills/lead-capture/SKILL.md) | Set up, edit and launch the on-site pop-up that collects email and WhatsApp with consent (games, quiz, promo codes), read its leads, and wire the welcome journey on `lead_captured` |
 | [`embedded-forms`](skills/embedded-forms/SKILL.md) | Build, publish and embed forms inside a page or on a hosted link (typed questions, scoring, results), read responses, and build journeys on the form's event |
 | [`design-journey`](skills/design-journey/SKILL.md) | Design or debug the workflow graph behind an initiative (follow-up rounds, branching, timing) |
+| [`instagram-setup`](skills/instagram-setup/SKILL.md) | Set up Instagram with safe defaults in one go: an agent answering DMs, a CSAT survey after support, and post comments labeled with aggressive ones hidden |
 | [`route-conversations`](skills/route-conversations/SKILL.md) | Hand a live WhatsApp conversation from one initiative to another so a different agent takes over (inbound routers, support then CSAT) |
 | [`manage-participants`](skills/manage-participants/SKILL.md) | Add, monitor, and stop participants in an initiative |
 | [`analyze-results`](skills/analyze-results/SKILL.md) | Turn a running initiative's extracted data and transcripts into insight |
