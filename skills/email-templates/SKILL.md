@@ -16,6 +16,11 @@ An email template is the designed email a journey sends from a **`SEND_EMAIL`** 
 | `email_templates_create` | Create a template (always as DRAFT) | write |
 | `email_templates_update` | Rename, change subject/senders, replace content, publish/unpublish | write |
 | `journeys_email_templates` | What a SEND_EMAIL node can use: PUBLISHED templates only, the org's email readiness, and the senders | read |
+| `email_assets_list` | The email image library (newest first, `query` filters by name). Each image's `url` goes in an `image` block's `src` | read |
+| `email_assets_import` | Add an image from a public `https` link (Boom keeps its own copy) | write |
+| `email_assets_upload_url` + `email_assets_upload_complete` | Add an image file up to 5 MB: get a private upload link, PUT the file with the returned `curl`, then complete | write |
+| `email_assets_upload` | Add a small image (up to 256 KB) as base64 | write |
+| `email_assets_remove` | Take an image out of the library (its URL keeps working in sent email) | write |
 
 `templates_create` / `templates_list` are the **WhatsApp** tools. They don't list email templates.
 
@@ -53,6 +58,19 @@ Minimal blocks example:
   }
 }
 ```
+
+## Images
+
+An `image` block's `src` is a public URL, and it should be one from the org's **email image library**, so it stays up as long as the email does. Never hot-link a picture from another website, and never drive the browser to upload one.
+
+1. **Look first**: `email_assets_list` (with `query` for a name). Reuse what is there.
+2. **Add what is missing**, best way first:
+   - The image is on a public website: `email_assets_import` with its `https` link.
+   - It is a local file: `email_assets_upload_url` with the exact `bytes` (e.g. `wc -c < file`) and `contentType`, run the returned `curl` (replace `FILE`), then `email_assets_upload_complete` with the `uploadId`. Calling complete twice is safe.
+   - No shell, and the file is small (≤ 256 KB): `email_assets_upload` with base64.
+3. Put the returned `url` in the block: `{ "type": "image", "src": "<url>", "alt": "…" }`.
+
+PNG, JPEG, GIF and WebP only (no SVG); the type is read from the file, not its name. Images are public as soon as they are added: don't add any that show personal data. Link imports refuse `http`, private and local addresses, follow at most 3 redirects and are limited to 60 an hour; a share link that opens a web page (Drive, Dropbox preview) is refused because it isn't an image, so use its direct-download link.
 
 ## White-label: brand colors and logos from a record
 
@@ -97,6 +115,8 @@ Handles are easy to guess wrong. `DELAY`'s output is **`SENT`**, not `DONE`. Rea
 | A section vanished after save | The sanitizer stripped it (see `removed`) | Rewrite it without scripts, handlers or external CSS |
 | Publish refused: `LOAD_OBJECT_FIELD_NOT_LOADED` | The template reads `brand.<field>` but the journey's Look up record step doesn't load it | Add the field to that step's `attributes` |
 | A bound color shows the fallback for every merchant | The value isn't a color (e.g. `blue-ish`, `inherit`), or the field isn't loaded | Store a hex or CSS color name; check the lookup's `attributes` |
+| `email_assets_import` refused with `image_type_not_allowed` | The link opens a page (a share or preview link) or an SVG | Use the direct image link, or export a PNG |
+| `email_assets_upload_complete` says `upload_not_found` | The `curl` PUT didn't run or failed (a 403 means the size or a header differs from what was declared) | Re-run the `curl` exactly as returned, or ask for a new upload URL |
 | A logo shows as a broken image | Bound with no fallback and the record has no `logo_url` | Add `\| default: '<url>'` to the image token |
 | A variable renders blank | The path resolved to nothing for that person | Check the path against `journeys_message_variables` and the person's CDP data |
 

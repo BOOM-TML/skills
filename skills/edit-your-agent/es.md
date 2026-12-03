@@ -33,6 +33,8 @@ Esta guía explica cómo cambiarlos bien.
 | `conversations_list` | Encontrar conversaciones del inbox en cualquier canal por fecha, canal, etiqueta, iniciativa o texto; una fila por conversación con vista previa | lectura |
 | `conversations_transcripts_list` | Transcripciones de muchas conversaciones a la vez (los N mensajes más recientes de cada una, 100 por defecto y hasta 400; `truncated: true` marca un hilo recortado), con los mismos filtros que `conversations_list` | lectura |
 | `agent_session_get` | Lo que hizo el agente en cada turno: su razonamiento, las herramientas de Boom y de la organización que llamó y sus resultados, su respuesta (sin las partes internas) | lectura |
+| `assets_list` / `assets_search` | Encontrar un archivo en la biblioteca privada del agente por nombre, o por lo que contiene, y su `assetLink` | lectura |
+| `assets_upload_url` / `assets_create` | Agregar un archivo a la biblioteca del agente (subido o desde un enlace público); devuelve su `assetLink` | escritura |
 
 Estas son las únicas herramientas para este trabajo.
 
@@ -340,12 +342,54 @@ El agente envía un archivo escribiendo `[Name](asset:<assetId>)` en su respuest
 lo hace cuando una instrucción le muestra ese token exacto. Un nombre o un enlace por sí solo no envía
 nada, y nada le avisa a nadie.
 
-Estas herramientas todavía no pueden hacer esa parte: aquí no se pueden subir archivos, y el id del asset
-no se muestra en el panel de Boom. Pide al usuario que guarde el archivo en el panel
-(Configuración › Archivos, disponible para toda la organización y compartible con
-clientes), y luego que le pida al chat de Agent Studio "comparte <nombre del archivo> cuando los clientes pregunten
-por <tema>". Studio puede encontrar el archivo guardado por nombre y escribe la regla con
-el id correcto. No escribas un enlace `asset:` con un id adivinado o inventado.
+Ese id sale de la biblioteca de archivos de la organización, los archivos privados
+del agente (Configuración › Archivos). No son imágenes de email: un cliente solo
+recibe uno cuando el agente lo envía, y solo si se puede compartir con clientes.
+
+- **El archivo ya está:** búscalo con `assets_list` (por nombre) o `assets_search`
+  (por lo que contiene). Cada resultado trae `assetLink`, el token exacto que hay
+  que citar en la instrucción.
+- **El archivo todavía no está:** agrégalo con `assets_create`. Para un archivo en
+  la computadora del usuario, llama primero a `assets_upload_url` (nombre, tipo y
+  tamaño exacto), sube los bytes con PUT al enlace que devuelve con sus
+  encabezados, y luego llama a `assets_create` con el `uploadId`. Para un enlace
+  https público, pasa `url` a `assets_create` y Boom descarga una copia. Se aceptan
+  imágenes, PDF, video MP4, audio MP3 u Ogg Opus, Excel, Word, CSV, JSON y texto plano,
+  hasta 5 MB las imágenes y 16 MB el resto. Pregunta al usuario si los clientes
+  pueden recibir el archivo y pon `shareableWithCustomer` según su respuesta: no
+  tiene valor por defecto. Los archivos CSV y JSON nunca pueden ser
+  compartibles (WhatsApp no los entrega). Escribe `description` como qué es el archivo y cuándo
+  debe enviarlo el agente. No pases `initiativeId` para un archivo que enviarán
+  las reglas del contexto del agente: un archivo agregado a una iniciativa solo se
+  encuentra en las conversaciones de esa iniciativa, así que una regla aquí no
+  enviaría nada.
+
+Cita solo un archivo cuyo resultado tenga `enabled: true`,
+`shareableWithCustomer: true` e `initiativeId: null`: con cualquier otro el agente
+no envía nada. Luego agrega o edita la instrucción para que cite el `assetLink` ("Cuando un
+cliente pregunte por <tema>, envía [Lista de precios](asset:<id>)"). No escribas un
+enlace `asset:` con un id adivinado o inventado, y nunca pongas un enlace de
+descarga en su lugar: vencen en menos de una hora.
+
+## Hacer que el agente ofrezca una lista (WhatsApp)
+
+En WhatsApp el agente puede enviar una elección como mensaje de lista: un botón que
+abre un menú, y el cliente toca una opción. Necesita que la organización tenga los
+mensajes de lista activados (los activa Boom; pregunta si el usuario no lo sabe).
+Cuando están activos, el agente ya conoce el formato, así que la instrucción solo
+dice **qué** ofrecer y **cuándo**: "Cuando un cliente pregunte cómo pagar, ofrece
+nuestros planes de pago como lista: …".
+
+Mantén cada opción dentro de los límites de WhatsApp, o el agente envía las mismas
+opciones como lista numerada en texto:
+
+- De 1 a 10 opciones por lista, cada título único y de máximo 24 caracteres.
+- Una descripción opcional por opción, de máximo 72 caracteres (ahí van precio y condiciones).
+- Sin enlaces ni archivos en ese mensaje, y solo como respuesta al cliente.
+
+En Instagram, Messenger, SMS, email y chat web las opciones siempre salen como lista
+numerada. No le prometas al usuario una lista en el primer mensaje de una campaña:
+WhatsApp no lo permite ahí.
 
 ## Segmentos: rutas a datos relacionados
 
@@ -376,11 +420,13 @@ a través de otro objeto, pon en `path` la ruta, salto por salto desde la person
 
 | Solicitud | A dónde va |
 |---|---|
-| Journeys | las herramientas `journeys_*`. Un disparador por segmento (`journeys_set_trigger`) recibe el `id` del segmento, tal como lo devuelven `segments_create`, `segments_get` o `segments_list`, no su slug |
+| Journeys | las herramientas `journeys_*`. Un disparador por segmento (`journeys_set_trigger`) recibe el `id` del segmento, tal como lo devuelven `segments_create`, `segments_get` o `segments_list`, no su slug. Para probar las etiquetas de un paso Clasificar comentario con comentarios reales, usa `journeys_classify_comment_test`: como máximo 50 comentarios por llamada, así que recorre una lista más larga en lotes de 50 y si la rechaza por `rate_limited` o `daily_cap_reached`, espera los segundos que indica el error. Como una ejecución real, lee los primeros 500 caracteres de cada comentario |
 | Campañas | las herramientas `initiatives_*` |
 | Segmentos, audiencias | las herramientas `segments_*` (ver arriba) |
 | El objetivo, el contexto, las preguntas, la condición de marcado o la respuesta de identidad de una iniciativa | `initiatives_update`, incluso ya lanzada. `context` y `objective` reemplazan el valor completo: léelo primero y envíalo de vuelta con el cambio. Una iniciativa no tiene tono propio; el tono del agente está en su contexto de agente, que se edita con estas herramientas |
 | Plantillas de WhatsApp o de correo | las herramientas `templates_*` (WhatsApp) y `email_templates_*` |
+| Imágenes para plantillas de correo | las herramientas `email_assets_*`: `email_assets_list` para ver la biblioteca, `email_assets_import` para un enlace https público, `email_assets_upload_url` + `email_assets_upload_complete` para un archivo, `email_assets_upload` para uno pequeño (base64). Cada una devuelve la `url` para el `src` de un bloque `image` |
+| Cómo le fue a un correo: aperturas, clics, rebotes, bajas | `email_stats_campaign` (una campaña o recorrido), `email_stats_templates` (por plantilla), `email_stats_sends` (todos los envíos lado a lado), `email_stats_deliverability` (toda la organización). `message_logs_list` solo tiene el estado de entrega de cada mensaje. Lee las `notes` de cada respuesta antes de citar un número: las tasas se ocultan con menos de 1,000 correos, y las aperturas sin seguimiento no están disponibles, nunca son 0% |
 | Conexiones de canales | panel de Boom |
 | Un mensaje roto, una respuesta que falta, una herramienta que falló | el equipo de Boom, con la conversación |
 | Precios, contratos, acceso a la cuenta, preguntas de API | el equipo de Boom |

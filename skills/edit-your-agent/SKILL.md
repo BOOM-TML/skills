@@ -40,6 +40,8 @@ En español: [es.md](./es.md), or `org_context_guide` with `language: "es"`.
 | `conversations_list` | Find inbox conversations on any channel by date, channel, label, initiative or text; one row each with a preview | read |
 | `conversations_transcripts_list` | Transcripts of many conversations at once (the most recent N messages per conversation, default 100, up to 400; `truncated: true` marks a cut thread), same filters as `conversations_list` | read |
 | `agent_session_get` | What the agent did on each turn: its reasoning, the Boom and organization tools it called and their results, its reply (redacted) | read |
+| `assets_list` / `assets_search` | Find a file in the agent's private asset library by name, or by what it contains, and its `assetLink` | read |
+| `assets_upload_url` / `assets_create` | Add a file to the agent's asset library (uploaded or from a public link); returns its `assetLink` | write |
 
 These are the only tools for this job.
 
@@ -344,12 +346,51 @@ The agent sends a file by writing `[Name](asset:<assetId>)` in its reply, and on
 does so when an instruction shows it that exact token. A name or link alone sends
 nothing, and nothing warns anyone.
 
-These tools can't do that part yet: files can't be uploaded here, and the asset id
-isn't shown in the Boom dashboard. Have the user save the file in the dashboard
-(Settings › Assets, available to the whole organization and shareable with
-customers), then ask Agent Studio's chat to "share <file name> when customers ask
-about <topic>". Studio can find the saved file by name and writes the rule with
-the right id. Don't write an `asset:` link with a guessed or made-up id.
+Get that id from the organization's asset library, the agent's private files
+(Settings › Assets). These are not email images: a customer only receives one when
+the agent sends it, and only if it is shareable with customers.
+
+- **The file is already there:** find it with `assets_list` (by name) or
+  `assets_search` (by what it contains). Each result carries `assetLink`, the exact
+  token to quote in the instruction.
+- **The file isn't there yet:** add it with `assets_create`. For a file on the
+  user's machine, call `assets_upload_url` first (file name, type and exact size),
+  PUT the bytes to the returned link with its headers, then call `assets_create`
+  with the `uploadId`. For a public https link, pass `url` to `assets_create` and
+  Boom downloads a copy. Images, PDF, MP4 video, MP3 or Ogg Opus audio, Excel, Word, CSV,
+  JSON and plain text are accepted, up to 5 MB for images and 16 MB for the rest.
+  Ask the user whether customers may receive the file, and set
+  `shareableWithCustomer` to their answer: it has no default. CSV and JSON files
+  can never be shareable (WhatsApp can't deliver them). Write `description`
+  as what the file is and when the agent should send it. Leave `initiativeId` out
+  for a file the agent context's rules will send: a file added to one initiative is
+  only found in that initiative's conversations, so a rule here would send nothing.
+
+Only quote a file whose result has `enabled: true`, `shareableWithCustomer: true`
+and `initiativeId: null`: the agent sends nothing for any other. Then add or edit
+the instruction so it quotes the `assetLink` ("When a customer
+asks about <topic>, send [Price list](asset:<id>)"). Don't write an `asset:` link
+with a guessed or made-up id, and never paste a download link in its place: those
+expire within an hour.
+
+## Making the agent offer a list (WhatsApp)
+
+On WhatsApp the agent can send a choice as a list message: a button that opens a
+menu, and the customer taps one option. It needs the organization's list messages
+turned on (Boom enables it; ask if the user doesn't know). When it's on, the agent
+already knows the format, so the instruction only says **what** to offer and
+**when**: "When a customer asks how to pay, offer our payment plans as a list: …".
+
+Keep each option inside WhatsApp's limits, or the agent sends the same options as
+a numbered text list instead:
+
+- 1 to 10 options per list, each title unique and at most 24 characters.
+- An optional description per option, at most 72 characters (put price and terms here).
+- No links or files in that message, and only as a reply to the customer.
+
+On Instagram, Messenger, SMS, email and web chat the options always go out as a
+numbered list. Don't promise the user a list in a first campaign message: WhatsApp
+doesn't allow it there.
 
 ## Segments: routes to related data
 
@@ -380,11 +421,13 @@ through another object, set `path` to the route, hop by hop from the person:
 
 | Request | Where it goes |
 |---|---|
-| Journeys | The `journeys_*` tools. A segment trigger (`journeys_set_trigger`) takes the segment's `id`, as `segments_create`, `segments_get` or `segments_list` return it, not its slug |
+| Journeys | The `journeys_*` tools. A segment trigger (`journeys_set_trigger`) takes the segment's `id`, as `segments_create`, `segments_get` or `segments_list` return it, not its slug. To test a Classify comment step's labels on real comments, use `journeys_classify_comment_test`: at most 50 comments a call, so loop over a longer list in batches of 50 and when it is refused for `rate_limited` or `daily_cap_reached`, wait the seconds the error names. Like a live run, it reads the first 500 characters of each comment |
 | Campaigns | The `initiatives_*` tools |
 | Segments, audiences | The `segments_*` tools (see above) |
 | An initiative's objective, context, questions, flag condition or identity answer | `initiatives_update`, even once launched. `context` and `objective` replace the whole value: read it first and send it back with the change. An initiative has no tone of its own; the agent's tone is in its agent context, edited with these tools |
 | WhatsApp or email templates | The `templates_*` (WhatsApp) and `email_templates_*` tools |
+| Images for email templates | The `email_assets_*` tools: `email_assets_list` to browse the library, `email_assets_import` for a public https link, `email_assets_upload_url` + `email_assets_upload_complete` for a file, `email_assets_upload` for a small one (base64). Each returns the `url` for an `image` block's `src` |
+| How an email did: opens, clicks, bounces, unsubscribes | `email_stats_campaign` (one campaign or customer journey), `email_stats_templates` (per template), `email_stats_sends` (every send side by side), `email_stats_deliverability` (the whole organization). `message_logs_list` only has each message's delivery status. Read each answer's `notes` before quoting a number: rates are hidden below 1,000 emails, and untracked opens are not available, never 0% |
 | Channel connections | Boom dashboard |
 | A broken message, missing reply, failed tool | Boom's team, with the conversation |
 | Pricing, contracts, account access, API questions | Boom's team |
