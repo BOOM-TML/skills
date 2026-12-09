@@ -1,5 +1,7 @@
 # Changelog
 
+Skills reach users when they merge to `main`; "Unreleased" only means no installer version was tagged since.
+
 ## Unreleased
 
 - **AI phone calls.** Add `phone-calls`: the voice agent calling a person's phone (PSTN, early access, Spanish Mexico). Starts with `voice_status` and works through its `missing` blockers; configures `voice/voice.yaml` with `org_context_voice_set` (voice, `register`, `turnTaking`, openers, pronunciation, forbidden phrases, `purpose`) and `org_context_publish` for review; names the steps only the user can do in the app (accept the terms, Probar and Llamarme, promote the voice to LIVE under Enviar a producción › Versiones de las llamadas, Boom connecting numbers); calling hours on the initiative (`callingHoursStart` / `callingHoursEnd` / `callingTimezone`, default 09:00–20:00 `America/Mexico_City`); an objective and context written for speech; the `PLACE_CALL` step with `transport: "PSTN"`, its five signals and `engagement.nodeOutputs.<id>.*`; a call-first journey with a WhatsApp fallback; testing on the user's own phone; consent, calling hours and REPEP. `design-journey` adds `PLACE_CALL` to the node table and publish rules, `launch-initiative` points call-first initiatives to the new skill, and `boom-overview`, the README and `CONTEXT.md` list phone calls as a channel.

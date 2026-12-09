@@ -83,6 +83,10 @@ they write no lockfile, are reported and left alone rather than guessed at.
 
 ## Publishing (maintainers)
 
+This publishes the installer only. Skills need no release: the installer points
+Claude Code at this repo, which reads them from `main`. Tag only when
+`bin/cli.mjs` or `boom-skills.json` changed.
+
 Push a `v*` tag. `.github/workflows/publish.yml` runs the repo's validation, smoke
 tests the installer, and publishes with npm provenance from CI, which is why we
 don't publish from a laptop.
