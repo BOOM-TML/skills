@@ -9,7 +9,7 @@ Boom is **infrastructure for AI conversations with your customers**. One central
 
 That covers a lot of jobs with the same pieces: winning back customers who dropped off, support, product research, onboarding and activation, qualifying leads, collecting documents or data, NPS follow-up, drip sequences. The agent handles the conversation end to end and escalates the rare ones that need a person.
 
-**Channels.** WhatsApp is the conversational one: the agent replies, and handles images, voice notes and location. Email is outbound only for now, a send step inside a flow, with no reply loop back to the agent.
+**Channels.** WhatsApp is the main conversational one: the agent replies, and handles images, voice notes and location. Instagram DMs are conversational too. AI phone calls are in early access: the voice agent calls a person's phone and talks (`phone-calls`). Email is outbound only for now, a send step inside a flow, with no reply loop back to the agent.
 
 ## Tools used
 
@@ -72,6 +72,7 @@ Inbound has no authoring skill because there's nothing to author: when a custome
 | Create, edit or launch a Lead Capture pop-up on a website, or read its leads | `lead-capture` |
 | Design follow-up rounds, branching, timing | `design-journey` |
 | Set up Instagram (DM support, CSAT, comment labeling and hiding) with safe defaults | `instagram-setup` |
+| Have the AI phone customers (voice agent, calls with a WhatsApp fallback) | `phone-calls` |
 | Hand a live conversation from one initiative to another (a router on one number, support then a survey) | `route-conversations` |
 | Hold sends for review, approve or reject drafts | `design-journey` ("Hold sends for approval") |
 | Add/stop/inspect people in a running initiative | `manage-participants` |
