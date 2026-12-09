@@ -2,7 +2,7 @@
 
 Boom is multi-tenant infrastructure for AI conversations with customers. One central agent per organization, briefed from that organization's knowledge base, runs the conversations; the customer configures what each one is for. The same objects serve win-backs and reactivation, support, product research, onboarding and activation, lead qualification, document and data collection, NPS follow-up, and drip sequences. No job is privileged in the model, so never describe Boom as a research product.
 
-**Channels.** WhatsApp is the main conversational channel: the agent sends and replies, and handles images, voice notes and location. Instagram DMs are conversational too, inside Meta's 24-hour window and with no templates (an initiative with `channel: INSTAGRAM`, see `instagram-setup`). Email is **outbound only** right now, a send step inside a flow, so never present it as two-way or promise a reply loop through it.
+**Channels.** WhatsApp is the main conversational channel: the agent sends and replies, and handles images, voice notes and location. Instagram DMs are conversational too, inside Meta's 24-hour window and with no templates (an initiative with `channel: INSTAGRAM`, see `instagram-setup`). **AI phone calls** are in early access: Boom enables them per organization and provisions Mexican numbers, and a journey's `PLACE_CALL` step with `transport: "PSTN"` has the voice agent call the person's phone and hold the conversation in Spanish (see `phone-calls`). Email is **outbound only** right now, a send step inside a flow, so never present it as two-way or promise a reply loop through it.
 
 ## Objects
 
