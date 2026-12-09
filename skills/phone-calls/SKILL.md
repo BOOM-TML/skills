@@ -67,7 +67,7 @@ The initiative's `objective` and `context` brief the call. They are heard, not r
 
 `PLACE_CALL` with `transport: "PSTN"` calls the participant's `phoneNumber` from the organization's numbers. No `channelId`, no call permission. For now it reaches Mexican numbers only.
 
-- `voiceNumberId` (optional): pin one number from `voice_status`. Otherwise Boom picks one, keeping the number the person already heard from.
+- `voiceNumberId` (optional): pin one number from `voice_status`. Otherwise Boom picks one, keeping the number the person already heard from. Pin only a number whose row is `ACTIVE` with `hasAgent: true`: `missing` checks that *some* number can call, while publish checks the one you pinned.
 - `greeting` (optional): this step's opener, at most 300 characters, replacing the outbound opener. It must not mention the assistant or the recording; Boom appends that notice.
 - `maxWait` (optional): how long to wait for the outcome before `TIMEOUT`, default `2h`, at most `24h`.
 - Emits `ANSWERED`, `MISSED` (no answer or declined), `FAILED`, `NOT_ALLOWED` (nothing rang: outside calling hours, opted out, country not allowed, calls off, daily limits reached…; the step's result names why) and `TIMEOUT`. **All five must be wired.**
