@@ -39,7 +39,7 @@ Tool names follow `domain_action`; if a call fails with `tool_not_found`, list a
 | `SEND_MESSAGE` | action | Send a WhatsApp template | `templateId` **and** `channelId` (both required to publish), `templateBindings` (see "Bind your variables"), optional `delivery: immediate \| draft` (see "Hold sends for approval") | `SENT`; `SKIPPED` (optional: Smart Sending's cap refused the send); `REJECTED` (only with `delivery: "draft"`, optional) |
 | `SEND_EMAIL` | action | Send a PUBLISHED email template (outbound only) | `templateId` (required to publish), optional `bindings`, `fromSenderIdOverride` / `replyToSenderIdOverride`, optional `delivery: immediate \| draft` | `SENT`; `SKIPPED` (optional: Smart Sending's cap); `REJECTED` (only with `delivery: "draft"`, optional) |
 | `WAIT_FOR_REPLY` | action | Passive wait for the first reply (no AI) | `maxTimeout` | `REPLIED`, `TIMEOUT` |
-| `MANAGE_CONVERSATION` | action | The AI-led conversation | `mode: AGENT \| ESCALATE`, optional `goal` (instructions for this step only; AGENT-mode only, see "Step goals"), optional `inactivityTimeout` (any value up to `24h`, under `30m` allowed but flagged; AGENT-mode only, and gated by the `journey-inactivity-timeout` flag — without it the node falls back to a single 7-day wait) | `CLOSED`, `STALE` — a configured `inactivityTimeout` *closes* the conversation, so it routes `CLOSED`; there is no separate inactivity handle |
+| `MANAGE_CONVERSATION` | action | The AI-led conversation | `mode: AGENT \| ESCALATE`, optional `goal` (instructions for this step only; AGENT-mode only, see "Step goals"), optional `inactivityTimeout` (any value up to `24h`, under `30m` allowed but flagged; AGENT-mode only, and gated by the `journey-inactivity-timeout` flag — without it the node falls back to a single 7-day wait), optional `assigneeUserId` (ESCALATE: the teammate who gets the conversation) and `escalateToUserId` (AGENT: the teammate who gets it when the agent escalates); see "Who gets a handed-off conversation" | `CLOSED`, `STALE` — a configured `inactivityTimeout` *closes* the conversation, so it routes `CLOSED`; there is no separate inactivity handle |
 | `CONVERSATION_BLOCK` | action | **Legacy** combined wait + AI conversation | `mode`, `maxTimeout`, `goal` | `CLOSED`, `TIMEOUT`, `STALE` |
 | `DELAY` | logic | Wait | `mode: duration` (`2d`) \| `until_date` (ISO instant) \| `until_weekday` (weekdays + time window + IANA timezone) | `SENT` |
 | `DECISION` | logic | Two-way branch | `logic: AND \| OR` + conditions: person attribute predicate, event occurred, custom-object match, or a runtime value | `YES`, `NO` |
@@ -70,6 +70,18 @@ A `MANAGE_CONVERSATION` in `mode: AGENT` can carry a `goal`: instructions the ag
 - **ESCALATE ignores it**: a human handoff has no agent to instruct. The stored value is kept, so switching back to AGENT restores it.
 - **It reaches new runs only.** Runs are pinned to the version they enrolled on, so editing a goal means `journeys_create_draft_from_published`, edit, publish, and only people who enroll after that get the new instructions.
 - Different steps can carry different goals: a first `MANAGE_CONVERSATION` that collects an address and a later one, after a `DELAY`, that confirms delivery.
+
+## Who gets a handed-off conversation
+
+A conversation reaches a person two ways: the journey hands it over (`mode: ESCALATE`), or the agent decides to escalate during an AGENT step. Either way it lands **unassigned for the whole team** unless the step names a teammate:
+
+- **`mode: ESCALATE` + `assigneeUserId`**: the conversation is assigned to that teammate as soon as the step runs. No agent answers.
+- **`mode: AGENT` + `escalateToUserId`**: the agent keeps answering; if it escalates, the conversation is assigned to that teammate instead of the team. The agent's goodbye message still goes out.
+- The named teammate gets a notification; the rest of the team is not paged. Leave the field out to keep the team-wide default.
+- **Publish refuses** anyone who is not a current member of the organization (`ESCALATE_ASSIGNEE_NOT_MEMBER`) or whose role can't reply in the inbox (`ESCALATE_ASSIGNEE_NO_INBOX_ACCESS`). Someone who leaves later just means it falls back to unassigned.
+- **Use user ids, not names or emails.** There is no tool that lists teammates yet: take an `owner.id` from `initiatives_list`, or ask the user. Don't guess.
+- They are separate fields on purpose: a stale `assigneeUserId` left on a step switched back to AGENT is ignored, and does not route the agent's escalations.
+- **Campaigns** set the same thing through `replies` on `initiatives_campaign_configure` (and `initiatives_create`'s `campaign`): `{ "owner": "agent", "escalateToUserId": "..." }` or `{ "owner": "person", "userId": "..." }`. Use that, not `journeys_update_node`, on a form-built campaign.
 
 ## Authoring workflow (MCP)
 
