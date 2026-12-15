@@ -1,6 +1,6 @@
 ---
 name: design-journey
-description: Use when the user wants to build, design, review, debug, or understand a Boom journey — the workflow graph behind an initiative that controls which template is sent, how long to wait, when the AI converses, follow-up rounds, branching by customer attributes, calling an external endpoint, or scheduling. Triggers on "build a journey", "follow-up rounds", "workflow", "why didn't the second message send", "branch by plan/attribute", "call our API from the journey", "re-engage after timeout".
+description: Use when the user wants to build, design, review, debug, or understand a Boom journey — the workflow graph behind an initiative that controls what is sent, how long to wait, when the AI converses, follow-up rounds, branching by customer attributes, calling an external endpoint, or scheduling. Triggers on "build a journey", "follow-up rounds", "workflow", "why didn't the second message send", "branch by plan/attribute", "call our API from the journey", "label or hide Instagram comments".
 ---
 
 # Design a Journey
@@ -22,7 +22,7 @@ Your job with this skill: *build or debug the graph precisely*, then either publ
 | `journeys_create_draft` / `journeys_create_draft_from_published` | Start a new editable draft (blank or copied from the live version) | write |
 | `journeys_add_node` / `journeys_update_node` / `journeys_delete_node` | Add, edit, or remove a node | write |
 | `journeys_connect_nodes` / `journeys_disconnect_nodes` | Wire (or unwire) an edge on a specific signal handle | write |
-| `journeys_set_trigger` | Set how people enter (manual / segment / cdp_event); segment triggers can't be wired from here, see step 4 below | write |
+| `journeys_set_trigger` | Set how people enter (manual / segment / cdp_event / inbound, including comments on Instagram posts); segment triggers can't be wired from here, see step 4 below | write |
 | `journeys_update_draft` | Replace the whole draft definition at once | write |
 | `journeys_validate` | Check a draft against the publish rules without going live | read |
 | `journeys_publish` | Publish the draft — **this goes live to real customers**; confirm first | write |
@@ -35,11 +35,11 @@ Tool names follow `domain_action`; if a call fails with `tool_not_found`, list a
 
 | Kind | Group | Purpose | Key inputs | Emits |
 |---|---|---|---|---|
-| `ENTRY` | trigger | How people enroll | `triggerType: manual \| segment \| cdp_event`; `segmentId` / `eventName`; optional frequency cap `maxEnrollments` + `enrollmentWindow` | `SENT` |
+| `ENTRY` | trigger | How people enroll | `triggerType: manual \| segment \| cdp_event \| inbound`; `segmentId` / `eventName`; for inbound `inboundAction` (e.g. `INSTAGRAM_COMMENT`), `inboundChannelIds`, optional `inboundKeyword` + `inboundMatchMode`; optional frequency cap `maxEnrollments` + `enrollmentWindow` | `SENT` |
 | `SEND_MESSAGE` | action | Send a WhatsApp template | `templateId` **and** `channelId` (both required to publish), `templateBindings` (see "Bind your variables"), optional `delivery: immediate \| draft` (see "Hold sends for approval") | `SENT`; `SKIPPED` (optional: Smart Sending's cap refused the send); `REJECTED` (only with `delivery: "draft"`, optional) |
 | `SEND_EMAIL` | action | Send a PUBLISHED email template (outbound only) | `templateId` (required to publish), optional `bindings`, `fromSenderIdOverride` / `replyToSenderIdOverride`, optional `delivery: immediate \| draft` | `SENT`; `SKIPPED` (optional: Smart Sending's cap); `REJECTED` (only with `delivery: "draft"`, optional) |
 | `WAIT_FOR_REPLY` | action | Passive wait for the first reply (no AI) | `maxTimeout` | `REPLIED`, `TIMEOUT` |
-| `MANAGE_CONVERSATION` | action | The AI-led conversation | `mode: AGENT \| ESCALATE`, optional `goal` (instructions for this step only; AGENT-mode only, see "Step goals"), optional `inactivityTimeout` (any value up to `24h`, under `30m` allowed but flagged; AGENT-mode only, and gated by the `journey-inactivity-timeout` flag — without it the node falls back to a single 7-day wait) | `CLOSED`, `STALE` — a configured `inactivityTimeout` *closes* the conversation, so it routes `CLOSED`; there is no separate inactivity handle |
+| `MANAGE_CONVERSATION` | action | The AI-led conversation | `mode: AGENT \| ESCALATE`, optional `goal` (instructions for this step only; AGENT-mode only, see "Step goals"), optional `inactivityTimeout` (any value up to `24h`, under `30m` allowed but flagged; AGENT-mode only, and gated by the `journey-inactivity-timeout` flag — without it the node falls back to a single 7-day wait), optional `assigneeUserId` (ESCALATE: the teammate who gets the conversation) and `escalateToUserId` (AGENT: the teammate who gets it when the agent escalates); see "Who gets a handed-off conversation" | `CLOSED`, `STALE` — a configured `inactivityTimeout` *closes* the conversation, so it routes `CLOSED`; there is no separate inactivity handle |
 | `CONVERSATION_BLOCK` | action | **Legacy** combined wait + AI conversation | `mode`, `maxTimeout`, `goal` | `CLOSED`, `TIMEOUT`, `STALE` |
 | `DELAY` | logic | Wait | `mode: duration` (`2d`) \| `until_date` (ISO instant) \| `until_weekday` (weekdays + time window + IANA timezone) | `SENT` |
 | `DECISION` | logic | Two-way branch | `logic: AND \| OR` + conditions: person attribute predicate, event occurred, custom-object match, or a runtime value | `YES`, `NO` |
@@ -48,6 +48,10 @@ Tool names follow `domain_action`; if a call fails with `tool_not_found`, list a
 | `DISPATCH_EVENT` | action | Record a CDP event for the person | `eventName`, static or bound `properties` | `SENT` |
 | `LOAD_OBJECT` | action | **Look up record**: load one custom object (a merchant's brand, an order) and save it under a name later steps read | `objectType`, `saveAs` (e.g. `brand`), `lookup` (`{ by: "key", keyPath }` or `{ by: "relationship", path }`), `attributes` (1–30), optional `orderBy`. See "Look up a record" | `SENT` (one way out; found / not found is recorded on the step) |
 | `ROUTE_TO_INITIATIVE` | terminal | End the run here and hand the live conversation to another initiative's agent | `initiativeId` (another initiative in the org, not archived, not this one, not a Transactional), optional `context`. Needs a signed-in user over MCP. See `route-conversations` | — |
+| `SEND_INSTAGRAM` | action | Free-text Instagram message from a native account (`channelId` from `journeys_message_channels`, `sendNodeKind: SEND_INSTAGRAM`) | `body`, `channelId`, `bindings` for every `{{placeholder}}` | `SENT`, `WINDOW_CLOSED` (both required). In a run an `INSTAGRAM_COMMENT` trigger started, the first send goes out as a **private reply** to that comment (one per comment, within 7 days) |
+| `CLASSIFY_COMMENT` | logic | **Classify comment**: AI picks the label the run's trigger comment fits. See "Instagram comments" | `labels[]` (`id`, `name`, `description`; 1 to 8), optional `minConfidence` (0.5 to 0.95, default 0.7) | `label:<id>` per label, plus `UNSURE`. All optional: unwired ends the run |
+| `MODERATE_COMMENT` | action | **Hide or delete comment**: the run's own Instagram comment, nothing else | `action: HIDE \| DELETE` (an API key can only author `HIDE`) | `SUCCESS`, `FAILED`; `SKIPPED` (optional: already gone, or the 200/hour org cap) |
+| `PLACE_CALL` | action | Call the person. With `transport: "PSTN"` the voice agent calls their phone from the org's AI phone numbers, within the initiative's calling hours (early access). See `phone-calls` | PSTN: no `channelId` or permission; optional `voiceNumberId`, `greeting` (≤300 chars, never the AI/recording notice), `maxWait` (default `2h`, ≤`24h`) | `ANSWERED`, `MISSED`, `FAILED`, `NOT_ALLOWED`, `TIMEOUT` (all five required). Outcome readable as `engagement.nodeOutputs.<id>.status` / `durationSeconds` / `transcriptSummary` / `extractedData` |
 | `EXIT` | terminal | End the journey | optional `outcome` label | — |
 
 For new journeys, prefer **`WAIT_FOR_REPLY` + `MANAGE_CONVERSATION`** over the legacy `CONVERSATION_BLOCK` — the split gives you separate handles for "never replied" (`TIMEOUT`) vs "replied then the AI closed the conversation" (`CLOSED`), which most follow-up logic needs.
@@ -66,6 +70,18 @@ A `MANAGE_CONVERSATION` in `mode: AGENT` can carry a `goal`: instructions the ag
 - **ESCALATE ignores it**: a human handoff has no agent to instruct. The stored value is kept, so switching back to AGENT restores it.
 - **It reaches new runs only.** Runs are pinned to the version they enrolled on, so editing a goal means `journeys_create_draft_from_published`, edit, publish, and only people who enroll after that get the new instructions.
 - Different steps can carry different goals: a first `MANAGE_CONVERSATION` that collects an address and a later one, after a `DELAY`, that confirms delivery.
+
+## Who gets a handed-off conversation
+
+A conversation reaches a person two ways: the journey hands it over (`mode: ESCALATE`), or the agent decides to escalate during an AGENT step. Either way it lands **unassigned for the whole team** unless the step names a teammate:
+
+- **`mode: ESCALATE` + `assigneeUserId`**: the conversation is assigned to that teammate as soon as the step runs. No agent answers.
+- **`mode: AGENT` + `escalateToUserId`**: the agent keeps answering; if it escalates, the conversation is assigned to that teammate instead of the team. The agent's goodbye message still goes out.
+- The named teammate gets a notification; the rest of the team is not paged. Leave the field out to keep the team-wide default.
+- **Publish refuses** anyone who is not a current member of the organization (`ESCALATE_ASSIGNEE_NOT_MEMBER`) or whose role can't reply in the inbox (`ESCALATE_ASSIGNEE_NO_INBOX_ACCESS`). Someone who leaves later just means it falls back to unassigned.
+- **Use user ids, not names or emails.** There is no tool that lists teammates yet: take an `owner.id` from `initiatives_list`, or ask the user. Don't guess.
+- They are separate fields on purpose: a stale `assigneeUserId` left on a step switched back to AGENT is ignored, and does not route the agent's escalations.
+- **Campaigns** set the same thing through `replies` on `initiatives_campaign_configure` (and `initiatives_create`'s `campaign`): `{ "owner": "agent", "escalateToUserId": "..." }` or `{ "owner": "person", "userId": "..." }`. Use that, not `journeys_update_node`, on a form-built campaign.
 
 ## Authoring workflow (MCP)
 
@@ -109,12 +125,43 @@ So a binding is **not** always `person.*` — built-in fields are `customer.*`, 
 - **It's a snapshot.** The record is read once, when the run reaches the step. Place it right before the step that uses it, not before a long `DELAY`.
 - Saved records resolve in every send (email, WhatsApp, SMS, Instagram, Messenger), `HTTP_REQUEST` and `DISPATCH_EVENT`.
 
+## Instagram comments: label, reply, hide
+
+A journey whose ENTRY is `triggerType: inbound` with `inboundAction: INSTAGRAM_COMMENT` starts one run per comment on the account's posts. The account must be a native Instagram channel whose connection granted comment permission; an older connection may need reconnecting in the app (the builder shows a reconnect notice), and until then its comments never start a run. Only one published journey per account can take every comment (no keyword); a second is refused at publish with `INBOUND_CHANNEL_TAKEN`.
+
+**`CLASSIFY_COMMENT` labels the comment; each label is a branch.**
+- Write each label as a name plus a concrete description of what those comments look like ("Asks about price, sizes, stock, shipping or how something works"): the AI decides from both. Up to 8 labels, names unique. Mint label ids yourself (a cuid; never `none`) and wire edges on `label:<id>`.
+- `UNSURE` is always there: below `minConfidence`, when no label fits, or when the classifier can't answer (it times out after 5 s). **Never put a reply or a `MODERATE_COMMENT` behind `UNSURE`.** Wire it to an `EXIT` or leave it unwired.
+- Only the comment text (first 500 characters) is sent, never the person's name or handle, the post, or images. Emoji-only comments land in `UNSURE`; mixed-language comments can go either way.
+- Before publishing, suggest the user tries real comments with **Try it with a comment** in the step's settings.
+
+**`MODERATE_COMMENT` hides or deletes the run's comment.** `HIDE` is the default to suggest: the author still sees it and doesn't notice, and it can be unhidden in Instagram. `DELETE` is permanent; put any private reply **before** a delete, because Instagram refuses a reply to a deleted comment (publish warns `MODERATE_COMMENT_DELETE_BEFORE_REPLY`). Instagram only. Up to 200 per organization per hour; past that the step takes `SKIPPED`.
+
+**The trigger's keywords are the filter unless a Classify step is.** A keyword-less comment trigger plus `MODERATE_COMMENT` publishes only when a `CLASSIFY_COMMENT` sits before the moderation step on a label branch; otherwise publish refuses `MODERATE_COMMENT_CATCH_ALL`. With keywords and no Classify step, keep them to words the user would always remove; `CONTAINS` matching is warned about.
+
+**Hand-offs.** A comment opens no conversation. The first `SEND_INSTAGRAM` (the private reply) does, and the initiative's agent answers if the person writes back. To route a comment to the team, send the private reply first, then `MANAGE_CONVERSATION` with `mode: ESCALATE`: with no conversation yet there is nothing to hand off. A second Instagram send before the person answers takes `WINDOW_CLOSED`.
+
+**Playbook: label comments and act on each label.**
+```
+ENTRY(inbound INSTAGRAM_COMMENT, no keyword) ─SENT→ CLASSIFY_COMMENT
+  ├─label:Question   → SEND_INSTAGRAM(private reply) ─SENT/WINDOW_CLOSED→ EXIT
+  ├─label:Complaint  → SEND_INSTAGRAM(apology) ─SENT→ MANAGE_CONVERSATION(ESCALATE) ─CLOSED/STALE→ EXIT
+  │                                            └─WINDOW_CLOSED→ EXIT
+  ├─label:Aggressive → MODERATE_COMMENT(HIDE) ─SUCCESS/SKIPPED/FAILED→ EXIT
+  ├─label:Positive   → EXIT
+  └─UNSURE           → EXIT
+```
+
+**Playbook: reply in the comment's language.** Labels `English`, `Spanish`, `Portuguese` ("The comment is written in Spanish."), each to a `SEND_INSTAGRAM` written in that language, `UNSURE` to an `EXIT`. To run both playbooks on one account, add the language labels to the first journey instead of publishing a second keyword-less one.
+
+Build either one with `journeys_create_draft` (the whole graph in one call works well), validate, and show the user the graph and every issue before asking to publish.
+
 ## Publish-time validation
 
 `journeys_validate` checks dozens of rules; the ones that trip people up most:
 
 - Exactly **one ENTRY**, at least **one end point** (`EXIT` or `ROUTE_TO_INITIATIVE`, which has no outgoing edges); unique node ids; every edge references existing nodes; every node named.
-- One out-edge per `(node, signal)` — a handle may wire to **at most one** node (no fan-out), and no required signal may be left unwired (`SKIPPED` and `REJECTED` on a send node are the optional ones). `WAIT_FOR_REPLY` needs both `REPLIED` and `TIMEOUT`; `MANAGE_CONVERSATION` needs `CLOSED`; `DECISION` needs both `YES` and `NO`; `CASE` needs every branch **plus** `case:default`; `HTTP_REQUEST` needs both `SUCCESS` and `FAILED`.
+- One out-edge per `(node, signal)` — a handle may wire to **at most one** node (no fan-out), and no required signal may be left unwired (`SKIPPED` and `REJECTED` on a send node are the optional ones). `WAIT_FOR_REPLY` needs both `REPLIED` and `TIMEOUT`; `MANAGE_CONVERSATION` needs `CLOSED`; `DECISION` needs both `YES` and `NO`; `CASE` needs every branch **plus** `case:default`; `HTTP_REQUEST` needs both `SUCCESS` and `FAILED`; `PLACE_CALL` needs all five of its signals.
 - `SEND_MESSAGE`: `templateId` and `channelId` both set — there is no silent fallback number.
 - `LOAD_OBJECT` contract: every `<saveAs>.<field>` a later step reads, **including inside its email template**, must be loaded by a lookup saved under that name that runs before it. `LOAD_OBJECT_FIELD_NOT_LOADED` means add the field to `attributes`; `LOAD_OBJECT_VARIABLE_NOT_UPSTREAM` means the lookup isn't on the path before that step.
 - Timeouts and durations use the `30m` / `24h` / `3d` format; DELAY `until_date` must be in the future; DELAY timezones must be valid IANA zones.
@@ -242,7 +289,8 @@ Before publishing (or handing over a spec), verify:
 5. Segment-triggered ENTRY has a frequency cap unless the user explicitly wants unlimited re-enrollment.
 6. Each `MANAGE_CONVERSATION` `goal`, if set, is one step-specific instruction that fits inside the initiative objective, not a second objective.
 7. A send with `delivery: "draft"` is one the user asked to review, it isn't on a Transactional journey, and its `REJECTED` path goes where the user expects (unwired ends the run).
-8. EXIT `outcome` labels are meaningful (`recovered`, `no_response`) — they show up in analysis.
+8. On a comment journey: no reply or `MODERATE_COMMENT` behind `UNSURE`, any private reply before a `DELETE`, and an escalation comes after a private reply.
+9. EXIT `outcome` labels are meaningful (`recovered`, `no_response`) — they show up in analysis.
 
 ## Debugging a live journey
 

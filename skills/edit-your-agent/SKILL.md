@@ -32,6 +32,7 @@ En español: [es.md](./es.md), or `org_context_guide` with `language: "es"`.
 | `org_context_add_procedure` | Create a new procedure for a situation the agent doesn't handle yet | write (draft) |
 | `org_context_add_eval` | Add a test: an invented conversation and what the reply must do | write (draft) |
 | `org_context_setting_set` | Change a writable setting (agent name, display name, primary language, formality, ...) | write (draft) |
+| `org_context_voice_set` | Change the AI phone-call settings in `voice/voice.yaml` (voice, formality, openers, pronunciation, ...); only for organizations with AI phone calls enabled | write (draft) |
 | `org_context_draft_get` | Everything changed and not yet live, as diffs, plus the review status (or, when promoting is on, its `validation`) | read |
 | `org_context_publish` | Send the draft for review, or for validation when promoting is on; nothing is live yet | write |
 | `org_context_promote` | Put validated changes live (only when promoting is on for the organization); the user confirms it in their client | write |
@@ -40,6 +41,8 @@ En español: [es.md](./es.md), or `org_context_guide` with `language: "es"`.
 | `conversations_list` | Find inbox conversations on any channel by date, channel, label, initiative or text; one row each with a preview | read |
 | `conversations_transcripts_list` | Transcripts of many conversations at once (the most recent N messages per conversation, default 100, up to 400; `truncated: true` marks a cut thread), same filters as `conversations_list` | read |
 | `agent_session_get` | What the agent did on each turn: its reasoning, the Boom and organization tools it called and their results, its reply (redacted) | read |
+| `assets_list` / `assets_search` | Find a file in the agent's private asset library by name, or by what it contains, and its `assetLink` | read |
+| `assets_upload_url` / `assets_create` | Add a file to the agent's asset library (uploaded or from a public link); returns its `assetLink` | write |
 
 These are the only tools for this job.
 
@@ -191,6 +194,30 @@ and a procedure's or skill's `description` / `when_to_use`. Keys in
 A body change and a setting change for the same request are two writes: the body
 edits through `org_context_edit_batch`, the setting through
 `org_context_setting_set`.
+
+### Phone-call voice: `org_context_voice_set`
+
+`voice/voice.yaml` and the voice tools exist only for organizations with AI
+phone calls enabled; without it the file is not there and `org_context_voice_set`
+refuses with `voice_unavailable`, so say calls are not set up instead of trying
+another way. To change how the agent sounds or opens on a call (voice, speed,
+formality, turn-taking, openers, pronunciation, forbidden phrases, numbers), use
+`org_context_voice_set` with a `patch` holding only what changes, never
+`org_context_edit` on that file.
+
+`patch.purpose` says what the calls are for: `conversation` for calls that sell,
+collect, renew or support (the agent follows the initiative's objective and may
+mention offers, but never guarantees approvals or amounts), `research` for
+interviews (the default when absent). Before building a phone-call journey, call
+`voice_status`: its `missing` list says what still blocks one.
+
+`patch.disclosure` replaces Boom's notice said after the opener on every call
+("Soy un asistente virtual y la llamada se graba…"). It must say the caller is an
+AI (asistente virtual, inteligencia artificial, IA, asistente automatizado or
+agente virtual) and that the call is recorded (se graba, grabada, grabación), in
+1 to 200 characters with no digits or links; `null` restores Boom's. Only
+organization admins may change it: anyone else gets `forbidden`, so say an admin
+has to make that change. Other fields keep the notice as it is.
 
 ## Adding something new
 
@@ -344,12 +371,33 @@ The agent sends a file by writing `[Name](asset:<assetId>)` in its reply, and on
 does so when an instruction shows it that exact token. A name or link alone sends
 nothing, and nothing warns anyone.
 
-These tools can't do that part yet: files can't be uploaded here, and the asset id
-isn't shown in the Boom dashboard. Have the user save the file in the dashboard
-(Settings › Assets, available to the whole organization and shareable with
-customers), then ask Agent Studio's chat to "share <file name> when customers ask
-about <topic>". Studio can find the saved file by name and writes the rule with
-the right id. Don't write an `asset:` link with a guessed or made-up id.
+Get that id from the organization's asset library, the agent's private files
+(Settings › Assets). These are not email images: a customer only receives one when
+the agent sends it, and only if it is shareable with customers.
+
+- **The file is already there:** find it with `assets_list` (by name) or
+  `assets_search` (by what it contains). Each result carries `assetLink`, the exact
+  token to quote in the instruction.
+- **The file isn't there yet:** add it with `assets_create`. For a file on the
+  user's machine, call `assets_upload_url` first (file name, type and exact size),
+  PUT the bytes to the returned link with its headers, then call `assets_create`
+  with the `uploadId`. For a public https link, pass `url` to `assets_create` and
+  Boom downloads a copy. Images, PDF, MP4 video, MP3 or Ogg Opus audio, Excel, Word, CSV,
+  JSON and plain text are accepted (SVG and HTML are not), up to 5 MB for images
+  and 16 MB for the rest.
+  Ask the user whether customers may receive the file, and set
+  `shareableWithCustomer` to their answer: it has no default. CSV and JSON files
+  can never be shareable (WhatsApp can't deliver them). Write `description`
+  as what the file is and when the agent should send it. Leave `initiativeId` out
+  for a file the agent context's rules will send: a file added to one initiative is
+  only found in that initiative's conversations, so a rule here would send nothing.
+
+Only quote a file whose result has `enabled: true`, `shareableWithCustomer: true`
+and `initiativeId: null`: the agent sends nothing for any other. Then add or edit
+the instruction so it quotes the `assetLink` ("When a customer
+asks about <topic>, send [Price list](asset:<id>)"). Don't write an `asset:` link
+with a guessed or made-up id, and never paste a download link in its place: those
+expire within an hour.
 
 ## Making the agent offer a list (WhatsApp)
 
@@ -404,7 +452,9 @@ through another object, set `path` to the route, hop by hop from the person:
 | Segments, audiences | The `segments_*` tools (see above) |
 | An initiative's objective, context, questions, flag condition or identity answer | `initiatives_update`, even once launched. `context` and `objective` replace the whole value: read it first and send it back with the change. An initiative has no tone of its own; the agent's tone is in its agent context, edited with these tools |
 | WhatsApp or email templates | The `templates_*` (WhatsApp) and `email_templates_*` tools |
-| Channel connections | Boom dashboard |
+| Images for email templates | The `email_assets_*` tools: `email_assets_list` to browse the library, `email_assets_import` for a public https link, `email_assets_upload_url` + `email_assets_upload_complete` for a file, `email_assets_upload` for a small one (base64). Each returns the `url` for an `image` block's `src` |
+| How an email did: opens, clicks, bounces, unsubscribes | `email_stats_campaign` (one campaign or customer journey), `email_stats_templates` (per template), `email_stats_sends` (every send side by side), `email_stats_deliverability` (the whole organization). `message_logs_list` only has each message's delivery status. Read each answer's `notes` before quoting a number: rates are hidden below 1,000 emails, and untracked opens are not available, never 0% |
+| Channel connections | Boom dashboard. To check what an Instagram or Messenger account can do before building on it (DMs, comment triggers, comment steps), call `channels_instagram_status`; when a channel needs reconnecting, its `hint` says how |
 | A broken message, missing reply, failed tool | Boom's team, with the conversation |
 | Pricing, contracts, account access, API questions | Boom's team |
 

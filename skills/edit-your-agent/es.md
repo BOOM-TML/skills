@@ -25,6 +25,7 @@ Esta guía explica cómo cambiarlos bien.
 | `org_context_add_procedure` | Crear un procedimiento nuevo para una situación que el agente todavía no atiende | escritura (borrador) |
 | `org_context_add_eval` | Agregar una prueba (eval): una conversación inventada y lo que la respuesta debe hacer | escritura (borrador) |
 | `org_context_setting_set` | Cambiar un ajuste editable (nombre del agente, nombre visible, idioma principal, formalidad, ...) | escritura (borrador) |
+| `org_context_voice_set` | Cambiar los ajustes de las llamadas con IA en `voice/voice.yaml` (voz, formalidad, saludos, pronunciación, ...); solo para organizaciones con llamadas con IA activas | escritura (borrador) |
 | `org_context_draft_get` | Todo lo cambiado que aún no está en vivo, como diffs, más el estado de la revisión (o, cuando promover está activo, su `validation`) | lectura |
 | `org_context_publish` | Enviar el borrador a revisión, o a validación cuando promover está activo; todavía nada queda en vivo | escritura |
 | `org_context_promote` | Poner en vivo los cambios validados (solo cuando promover está activo para la organización); el usuario lo confirma en su cliente | escritura |
@@ -33,6 +34,8 @@ Esta guía explica cómo cambiarlos bien.
 | `conversations_list` | Encontrar conversaciones del inbox en cualquier canal por fecha, canal, etiqueta, iniciativa o texto; una fila por conversación con vista previa | lectura |
 | `conversations_transcripts_list` | Transcripciones de muchas conversaciones a la vez (los N mensajes más recientes de cada una, 100 por defecto y hasta 400; `truncated: true` marca un hilo recortado), con los mismos filtros que `conversations_list` | lectura |
 | `agent_session_get` | Lo que hizo el agente en cada turno: su razonamiento, las herramientas de Boom y de la organización que llamó y sus resultados, su respuesta (sin las partes internas) | lectura |
+| `assets_list` / `assets_search` | Encontrar un archivo en la biblioteca privada del agente por nombre, o por lo que contiene, y su `assetLink` | lectura |
+| `assets_upload_url` / `assets_create` | Agregar un archivo a la biblioteca del agente (subido o desde un enlace público); devuelve su `assetLink` | escritura |
 
 Estas son las únicas herramientas para este trabajo.
 
@@ -183,6 +186,31 @@ y el `description` / `when_to_use` de un procedimiento o skill. Las claves en
 Un cambio en el cuerpo y un cambio de ajuste para la misma solicitud son dos escrituras: las ediciones del cuerpo
 van por `org_context_edit_batch`, el ajuste por
 `org_context_setting_set`.
+
+### Voz de las llamadas: `org_context_voice_set`
+
+`voice/voice.yaml` y las herramientas de voz existen solo para organizaciones con
+llamadas con IA activas; sin ellas el archivo no está y `org_context_voice_set`
+responde `voice_unavailable`, así que di que las llamadas no están configuradas en
+lugar de intentarlo de otra forma. Para cambiar cómo suena o saluda el agente en una
+llamada (voz, velocidad, formalidad, turnos, saludos, pronunciación, frases
+prohibidas, números), usa `org_context_voice_set` con un `patch` que lleve solo lo que
+cambia, nunca `org_context_edit` sobre ese archivo.
+
+`patch.purpose` dice para qué son las llamadas: `conversation` para llamadas que
+venden, cobran, renuevan o atienden (el agente sigue el objetivo de la iniciativa y
+puede mencionar ofertas, pero nunca garantiza aprobaciones ni montos), `research`
+para entrevistas (el valor por defecto si falta). Antes de armar un journey con
+llamadas, llama a `voice_status`: su lista `missing` dice qué falta todavía.
+
+`patch.disclosure` reemplaza el aviso de Boom que se dice después del saludo en cada
+llamada («Soy un asistente virtual y la llamada se graba…»). Debe decir que quien
+llama es una IA (asistente virtual, inteligencia artificial, IA, asistente
+automatizado o agente virtual) y que la llamada se graba (se graba, grabada,
+grabación), en 1 a 200 caracteres, sin números ni enlaces; `null` vuelve al de Boom.
+Solo las personas administradoras de la organización pueden cambiarlo: para
+cualquier otra persona la respuesta es `forbidden`, así que di que una persona
+administradora tiene que hacer ese cambio. Los demás campos dejan el aviso como está.
 
 ## Agregar algo nuevo
 
@@ -340,12 +368,34 @@ El agente envía un archivo escribiendo `[Name](asset:<assetId>)` en su respuest
 lo hace cuando una instrucción le muestra ese token exacto. Un nombre o un enlace por sí solo no envía
 nada, y nada le avisa a nadie.
 
-Estas herramientas todavía no pueden hacer esa parte: aquí no se pueden subir archivos, y el id del asset
-no se muestra en el panel de Boom. Pide al usuario que guarde el archivo en el panel
-(Configuración › Archivos, disponible para toda la organización y compartible con
-clientes), y luego que le pida al chat de Agent Studio "comparte <nombre del archivo> cuando los clientes pregunten
-por <tema>". Studio puede encontrar el archivo guardado por nombre y escribe la regla con
-el id correcto. No escribas un enlace `asset:` con un id adivinado o inventado.
+Ese id sale de la biblioteca de archivos de la organización, los archivos privados
+del agente (Configuración › Archivos). No son imágenes de email: un cliente solo
+recibe uno cuando el agente lo envía, y solo si se puede compartir con clientes.
+
+- **El archivo ya está:** búscalo con `assets_list` (por nombre) o `assets_search`
+  (por lo que contiene). Cada resultado trae `assetLink`, el token exacto que hay
+  que citar en la instrucción.
+- **El archivo todavía no está:** agrégalo con `assets_create`. Para un archivo en
+  la computadora del usuario, llama primero a `assets_upload_url` (nombre, tipo y
+  tamaño exacto), sube los bytes con PUT al enlace que devuelve con sus
+  encabezados, y luego llama a `assets_create` con el `uploadId`. Para un enlace
+  https público, pasa `url` a `assets_create` y Boom descarga una copia. Se aceptan
+  imágenes, PDF, video MP4, audio MP3 u Ogg Opus, Excel, Word, CSV, JSON y texto plano
+  (SVG y HTML no), hasta 5 MB las imágenes y 16 MB el resto. Pregunta al usuario si los clientes
+  pueden recibir el archivo y pon `shareableWithCustomer` según su respuesta: no
+  tiene valor por defecto. Los archivos CSV y JSON nunca pueden ser
+  compartibles (WhatsApp no los entrega). Escribe `description` como qué es el archivo y cuándo
+  debe enviarlo el agente. No pases `initiativeId` para un archivo que enviarán
+  las reglas del contexto del agente: un archivo agregado a una iniciativa solo se
+  encuentra en las conversaciones de esa iniciativa, así que una regla aquí no
+  enviaría nada.
+
+Cita solo un archivo cuyo resultado tenga `enabled: true`,
+`shareableWithCustomer: true` e `initiativeId: null`: con cualquier otro el agente
+no envía nada. Luego agrega o edita la instrucción para que cite el `assetLink` ("Cuando un
+cliente pregunte por <tema>, envía [Lista de precios](asset:<id>)"). No escribas un
+enlace `asset:` con un id adivinado o inventado, y nunca pongas un enlace de
+descarga en su lugar: vencen en menos de una hora.
 
 ## Hacer que el agente ofrezca una lista (WhatsApp)
 
@@ -401,7 +451,9 @@ a través de otro objeto, pon en `path` la ruta, salto por salto desde la person
 | Segmentos, audiencias | las herramientas `segments_*` (ver arriba) |
 | El objetivo, el contexto, las preguntas, la condición de marcado o la respuesta de identidad de una iniciativa | `initiatives_update`, incluso ya lanzada. `context` y `objective` reemplazan el valor completo: léelo primero y envíalo de vuelta con el cambio. Una iniciativa no tiene tono propio; el tono del agente está en su contexto de agente, que se edita con estas herramientas |
 | Plantillas de WhatsApp o de correo | las herramientas `templates_*` (WhatsApp) y `email_templates_*` |
-| Conexiones de canales | panel de Boom |
+| Imágenes para plantillas de correo | las herramientas `email_assets_*`: `email_assets_list` para ver la biblioteca, `email_assets_import` para un enlace https público, `email_assets_upload_url` + `email_assets_upload_complete` para un archivo, `email_assets_upload` para uno pequeño (base64). Cada una devuelve la `url` para el `src` de un bloque `image` |
+| Cómo le fue a un correo: aperturas, clics, rebotes, bajas | `email_stats_campaign` (una campaña o recorrido), `email_stats_templates` (por plantilla), `email_stats_sends` (todos los envíos lado a lado), `email_stats_deliverability` (toda la organización). `message_logs_list` solo tiene el estado de entrega de cada mensaje. Lee las `notes` de cada respuesta antes de citar un número: las tasas se ocultan con menos de 1,000 correos, y las aperturas sin seguimiento no están disponibles, nunca son 0% |
+| Conexiones de canales | panel de Boom. Para revisar qué puede hacer una cuenta de Instagram o Messenger antes de construir sobre ella (DMs, disparadores por comentario, pasos de comentarios), llama a `channels_instagram_status`; cuando un canal necesita reconectarse, su `hint` dice cómo |
 | Un mensaje roto, una respuesta que falta, una herramienta que falló | el equipo de Boom, con la conversación |
 | Precios, contratos, acceso a la cuenta, preguntas de API | el equipo de Boom |
 

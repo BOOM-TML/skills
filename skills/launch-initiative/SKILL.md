@@ -28,6 +28,7 @@ An initiative is one mission: an audience, a goal, and the flow that carries it 
 - Use whenever a group of customers needs a real conversation with a goal: win back the ones who dropped off, qualify inbound leads, walk someone through onboarding, collect a missing document, follow up an NPS score, understand why people churn.
 - NOT for a one-off blast. An initiative holds a multi-turn conversation and pursues an objective; if you only need to push a message, that's a flow with a send step (see `design-journey`).
 - Only reading existing results → `analyze-results`. Audience building → `cdp-and-segments`.
+- The first touch is an AI phone call (a `PLACE_CALL` step) → follow `phone-calls` as well: it covers `voice_status`, calling hours, and writing the objective and context for speech instead of chat.
 
 ## Workflow
 
@@ -104,7 +105,7 @@ customer is not in yet. Formatting rules ("don't paste a numbered list") do not 
 it; they change how the answer looks, not how much it says. Budget the turn, and mark
 the blocks that are for later.
 
-Optionally: behavioral-science framing ("sé respetuoso y no invasivo al explorar el porqué de su inacción"). Files can be referenced with `[name](asset:<id>)` mentions if uploaded in the app.
+Optionally: behavioral-science framing ("sé respetuoso y no invasivo al explorar el porqué de su inacción"). Files the agent can send are referenced with `[name](asset:<id>)` mentions: find one with `assets_list` / `assets_search` and copy its `assetLink`, or add one first with `assets_upload_url` + `assets_create` (or `assets_create` with a public `url`). Set `shareableWithCustomer` deliberately; CSV and JSON can never be shared. Pass `initiativeId` to keep a file to this initiative.
 
 ## Guiding questions — use the whole schema
 
