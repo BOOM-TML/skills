@@ -110,6 +110,8 @@ Read [`CONTEXT.md`](CONTEXT.md) for Boom's object model and vocabulary (initiati
 
 PRs welcome. CI validates skill frontmatter and links. Skills are agent instructions — every change is reviewed before merge.
 
+**A merge to `main` is the release.** The plugin has no version: Claude Code takes `skills/` from the latest commit on `main` (`plugins/boom/skills` links there). Users with auto-update get it on their next update, others with `/plugin update boom@boom`. No tag or version bump ships a skill; a `v*` tag only publishes the `@useboom/skills-setup` installer to npm.
+
 ## License
 
 [MIT](LICENSE)
