@@ -12,3 +12,6 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate.mjs
+      # Boom's MCP server serves these skills with the SDK's loader (pinned to the server's version).
+      - run: npm install --no-save --no-package-lock @modelcontextprotocol/server@2.4.0
+      - run: node scripts/sdk-check.mjs

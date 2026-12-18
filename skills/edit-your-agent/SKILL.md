@@ -1,6 +1,6 @@
 ---
 name: edit-your-agent
-description: Use when someone wants to change how their Boom AI agent behaves or what it knows (a rule, its tone, a procedure, a fact, a term), or asks why it said something, through Boom's org_context_* MCP tools. Triggers: "edit the agent", "the agent shouldn't say that", "why did the agent answer that", "cambiar cómo responde el agente", "que el agente no diga eso". Not for campaign, journey, initiative or template settings.
+description: "Use when someone wants to change how their Boom AI agent behaves or what it knows (a rule, its tone, a procedure, a fact, a term), or asks why it said something, through Boom's org_context_* MCP tools. Triggers: \"edit the agent\", \"the agent shouldn't say that\", \"why did the agent answer that\", \"cambiar cómo responde el agente\", \"que el agente no diga eso\". Not for campaign, journey, initiative or template settings."
 ---
 
 # Edit your Boom agent
@@ -32,6 +32,7 @@ En español: [es.md](./es.md), or `org_context_guide` with `language: "es"`.
 | `org_context_add_procedure` | Create a new procedure for a situation the agent doesn't handle yet | write (draft) |
 | `org_context_add_eval` | Add a test: an invented conversation and what the reply must do | write (draft) |
 | `org_context_setting_set` | Change a writable setting (agent name, display name, primary language, formality, ...) | write (draft) |
+| `org_context_voice_set` | Change the AI phone-call settings in `voice/voice.yaml` (voice, formality, openers, pronunciation, ...); only for organizations with AI phone calls enabled | write (draft) |
 | `org_context_draft_get` | Everything changed and not yet live, as diffs, plus the review status (or, when promoting is on, its `validation`) | read |
 | `org_context_publish` | Send the draft for review, or for validation when promoting is on; nothing is live yet | write |
 | `org_context_promote` | Put validated changes live (only when promoting is on for the organization); the user confirms it in their client | write |
@@ -193,6 +194,30 @@ and a procedure's or skill's `description` / `when_to_use`. Keys in
 A body change and a setting change for the same request are two writes: the body
 edits through `org_context_edit_batch`, the setting through
 `org_context_setting_set`.
+
+### Phone-call voice: `org_context_voice_set`
+
+`voice/voice.yaml` and the voice tools exist only for organizations with AI
+phone calls enabled; without it the file is not there and `org_context_voice_set`
+refuses with `voice_unavailable`, so say calls are not set up instead of trying
+another way. To change how the agent sounds or opens on a call (voice, speed,
+formality, turn-taking, openers, pronunciation, forbidden phrases, numbers), use
+`org_context_voice_set` with a `patch` holding only what changes, never
+`org_context_edit` on that file.
+
+`patch.purpose` says what the calls are for: `conversation` for calls that sell,
+collect, renew or support (the agent follows the initiative's objective and may
+mention offers, but never guarantees approvals or amounts), `research` for
+interviews (the default when absent). Before building a phone-call journey, call
+`voice_status`: its `missing` list says what still blocks one.
+
+`patch.disclosure` replaces Boom's notice said after the opener on every call
+("Soy un asistente virtual y la llamada se graba…"). It must say the caller is an
+AI (asistente virtual, inteligencia artificial, IA, asistente automatizado or
+agente virtual) and that the call is recorded (se graba, grabada, grabación), in
+1 to 200 characters with no digits or links; `null` restores Boom's. Only
+organization admins may change it: anyone else gets `forbidden`, so say an admin
+has to make that change. Other fields keep the notice as it is.
 
 ## Adding something new
 
@@ -358,7 +383,8 @@ the agent sends it, and only if it is shareable with customers.
   PUT the bytes to the returned link with its headers, then call `assets_create`
   with the `uploadId`. For a public https link, pass `url` to `assets_create` and
   Boom downloads a copy. Images, PDF, MP4 video, MP3 or Ogg Opus audio, Excel, Word, CSV,
-  JSON and plain text are accepted, up to 5 MB for images and 16 MB for the rest.
+  JSON and plain text are accepted (SVG and HTML are not), up to 5 MB for images
+  and 16 MB for the rest.
   Ask the user whether customers may receive the file, and set
   `shareableWithCustomer` to their answer: it has no default. CSV and JSON files
   can never be shareable (WhatsApp can't deliver them). Write `description`
@@ -428,7 +454,7 @@ through another object, set `path` to the route, hop by hop from the person:
 | WhatsApp or email templates | The `templates_*` (WhatsApp) and `email_templates_*` tools |
 | Images for email templates | The `email_assets_*` tools: `email_assets_list` to browse the library, `email_assets_import` for a public https link, `email_assets_upload_url` + `email_assets_upload_complete` for a file, `email_assets_upload` for a small one (base64). Each returns the `url` for an `image` block's `src` |
 | How an email did: opens, clicks, bounces, unsubscribes | `email_stats_campaign` (one campaign or customer journey), `email_stats_templates` (per template), `email_stats_sends` (every send side by side), `email_stats_deliverability` (the whole organization). `message_logs_list` only has each message's delivery status. Read each answer's `notes` before quoting a number: rates are hidden below 1,000 emails, and untracked opens are not available, never 0% |
-| Channel connections | Boom dashboard |
+| Channel connections | Boom dashboard. To check what an Instagram or Messenger account can do before building on it (DMs, comment triggers, comment steps), call `channels_instagram_status`; when a channel needs reconnecting, its `hint` says how |
 | A broken message, missing reply, failed tool | Boom's team, with the conversation |
 | Pricing, contracts, account access, API questions | Boom's team |
 

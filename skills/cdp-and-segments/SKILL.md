@@ -66,4 +66,4 @@ A `has_relationship` condition **without `path`** matches only objects linked to
 | A condition on a related object matches 0 people (or a `warnings` entry says it will) | `has_relationship` without `path`, but the object is linked through another object | Add a `path` from `segments_catalog` → `reachableObjects`, with `segments_update` |
 | Segment count ≠ participants added later | DNC suppression at enroll time | Expected — see `manage-participants` |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+See the `boom-overview` skill for the domain model.

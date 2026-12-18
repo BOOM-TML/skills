@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validates skills + manifests. No deps; Node 22+.
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, resolve, sep } from "node:path";
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const errors = [];
@@ -25,8 +25,16 @@ for (const folder of skillFolders) {
     errors.push(`${folder}: missing YAML frontmatter`);
     continue;
   }
+  // Strict YAML (the MCP SDK's parser) rejects a plain scalar containing ": "
+  // or " #", and drops the whole skill when it does.
+  for (const [, key, value] of fm[1].matchAll(/^([\w-]+):[ \t]*(.*)$/gm)) {
+    if (!/^["'|>]/.test(value) && /: | #/.test(value))
+      errors.push(`${folder}: frontmatter "${key}" contains ": " or " #" — wrap it in double quotes`);
+  }
+  const unquote = (v) => (/^".*"$/.test(v) ? JSON.parse(v) : v);
   const name = fm[1].match(/^name:\s*(.+)$/m)?.[1]?.trim();
-  const description = fm[1].match(/^description:\s*(.+)$/m)?.[1]?.trim();
+  const rawDescription = fm[1].match(/^description:\s*(.+)$/m)?.[1]?.trim();
+  const description = rawDescription && unquote(rawDescription);
   if (name !== folder) errors.push(`${folder}: frontmatter name "${name}" != folder name`);
   if (!description) errors.push(`${folder}: missing description`);
   else {
@@ -37,10 +45,20 @@ for (const folder of skillFolders) {
   // A variable path such as `engagement.workflowState.<key>` is the literal
   // syntax a condition needs, so only the prose word is forbidden.
   if (/\bengagements?\b(?!\.\w)/i.test(text)) errors.push(`${folder}: uses forbidden word "engagement" (say participant)`);
-  // relative links resolve
-  for (const [, target] of text.matchAll(/\]\((\.\.?\/[^)#]+)\)/g)) {
-    if (!existsSync(resolve(join(skillsDir, folder), target)))
-      errors.push(`${folder}: broken link ${target}`);
+}
+
+// Relative links resolve and stay inside their skill's folder: a host serving
+// skills over MCP reads only the files in the skill's own manifest.
+for (const folder of skillFolders) {
+  const skillRoot = join(skillsDir, folder);
+  for (const file of readdirSync(skillRoot, { recursive: true }).filter((f) => f.endsWith(".md"))) {
+    const text = readFileSync(join(skillRoot, file), "utf8");
+    for (const [, target] of text.matchAll(/\]\(((?![a-z][\w+.-]*:|#)[^)#\s]+)\)/g)) {
+      const abs = resolve(dirname(join(skillRoot, file)), target);
+      if (!abs.startsWith(skillRoot + sep))
+        errors.push(`${folder}/${file}: link ${target} leaves the skill folder — name the skill instead`);
+      else if (!existsSync(abs)) errors.push(`${folder}/${file}: broken link ${target}`);
+    }
   }
 }
 

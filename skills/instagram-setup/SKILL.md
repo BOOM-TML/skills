@@ -15,7 +15,7 @@ Scaffold a safe default Instagram setup for a brand: three initiatives that work
 
 For a custom comment journey (keywords, private replies, other labels), use `design-journey` instead; its Instagram comment section is in review in [BOOM-TML/skills#35](https://github.com/BOOM-TML/skills/pull/35).
 
-You show the plan, get **one explicit yes**, and build all three as drafts. Nothing goes live until the user says yes to launching, separately. Build the journeys with [`design-journey`](../design-journey/SKILL.md) conventions; the handoff is the [`route-conversations`](../route-conversations/SKILL.md) pattern "support then CSAT".
+You show the plan, get **one explicit yes**, and build all three as drafts. Nothing goes live until the user says yes to launching, separately. Build the journeys with `design-journey` conventions; the handoff is the `route-conversations` pattern "support then CSAT".
 
 ## Tools used
 
@@ -189,4 +189,4 @@ Each comes back `status: "ACTIVE"`. Nothing is sent at launch: support waits for
 | No comment is ever hidden | `MODERATE_COMMENT` took `SKIPPED` or `FAILED` (feature off, hourly cap, missing permission) | The `hidden: "false"` events count them; re-check step 1 |
 | Initiative stays DRAFT after `journeys_publish` | Publishing doesn't launch | Use `initiatives_launch` |
 
-See [`design-journey`](../design-journey/SKILL.md) for node kinds and validation, [`route-conversations`](../route-conversations/SKILL.md) for the handoff, [`launch-initiative`](../launch-initiative/SKILL.md) for objective and context writing, and [`analyze-results`](../analyze-results/SKILL.md) to read the CSAT and support data once it runs.
+See `design-journey` for node kinds and validation, `route-conversations` for the handoff, `launch-initiative` for objective and context writing, and `analyze-results` to read the CSAT and support data once it runs.

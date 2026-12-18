@@ -45,4 +45,4 @@ description: Use when the user wants to add people to an EXISTING Boom initiativ
 | Participant stuck at a send step, nothing sent | The send node holds sends for approval (`delivery: "draft"`) and their draft is waiting | Check `drafts_list` (filter by `initiativeId`) for a PENDING draft. Approving it sends a real message, so show the user the content first. Drafts don't expire, so the participant waits until someone decides |
 | `next_cursor` keeps returning | You're re-sending the first-page call | Pass the *previous response's* cursor each time; stop at `null` |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+See the `boom-overview` skill for the domain model.

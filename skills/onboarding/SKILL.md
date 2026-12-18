@@ -24,7 +24,7 @@ This skill runs a **guided, interactive first run**. You (the agent) walk a bran
 | `extraction_schema_set` | Define variables to pull from each conversation (later step) | admin |
 | `segments_list` / `segments_catalog` | Show how audiences work (later step, read-only) | read |
 
-Full mechanics live in the specific skills; link out rather than re-teaching: [`launch-initiative`](../launch-initiative/SKILL.md), [`design-journey`](../design-journey/SKILL.md), [`whatsapp-templates`](../whatsapp-templates/SKILL.md), [`cdp-and-segments`](../cdp-and-segments/SKILL.md).
+Full mechanics live in the specific skills; link out rather than re-teaching: `launch-initiative`, `design-journey`, `whatsapp-templates`, `cdp-and-segments`.
 
 ## Step 0 — What Boom is (60 seconds)
 
@@ -62,11 +62,11 @@ ENTRY(event) ─SENT→ DELAY(short) ─SENT→ SEND_MESSAGE(opener) ─SENT→ 
                                                                           └─TIMEOUT→ EXIT                                     
 ```
 
-Explain each node as you add it: the wait, the message, the conversation the AI runs, and — the nice touch — a `DISPATCH_EVENT` at the end so they see that a journey can emit an event back out (useful later for chaining or notifying their own systems). Wire every signal (see [`design-journey`](../design-journey/SKILL.md) for the rules). Don't publish yet — you still need the template (Step 3). Once it's built, tell them they can open it in Boom's visual builder to *see* the graph — that "I can see my flow" moment lands well.
+Explain each node as you add it: the wait, the message, the conversation the AI runs, and — the nice touch — a `DISPATCH_EVENT` at the end so they see that a journey can emit an event back out (useful later for chaining or notifying their own systems). Wire every signal (see `design-journey` for the rules). Don't publish yet — you still need the template (Step 3). Once it's built, tell them they can open it in Boom's visual builder to *see* the graph — that "I can see my flow" moment lands well.
 
 ## Step 3 — Create the WhatsApp opener and connect it
 
-WhatsApp conversations must open with a template pre-approved by Meta. Help them write a short, friendly opener and submit it with `templates_create` (see [`whatsapp-templates`](../whatsapp-templates/SKILL.md) for what passes review). Find the sender number with `whatsapp_numbers_list`. Then:
+WhatsApp conversations must open with a template pre-approved by Meta. Help them write a short, friendly opener and submit it with `templates_create` (see `whatsapp-templates` for what passes review). Find the sender number with `whatsapp_numbers_list`. Then:
 
 - Set the template and channel on the SEND_MESSAGE node.
 - **Bind the variables.** If the opener has a placeholder (like a name), map it on the node — otherwise the message goes out with blanks. This is the single most common miss.
@@ -92,8 +92,8 @@ Two ways to enroll someone; walk through the **event** path since the journey's 
 
 Close by pointing at the things that make Boom scale, without building them today:
 
-1. **Extracted variables** — the conversation gives you more than a transcript. You can tell Boom what to **pull out of every conversation** as structured variables (`extraction_schema_set`): the mood/sentiment, whether a competitor was mentioned and which one, a reason, a date, any data point you care about. Afterward you use those variables to understand what happened at scale — and even to segment on them. This is what turns conversations into insight rather than just chat logs. Details in [`analyze-results`](../analyze-results/SKILL.md).
-2. **Segments** — just like you fired one event by hand, if Boom has your customer data you can define an **audience** (a saved filter over the CDP, including on those extracted variables) and feed those people into a journey automatically. Show `segments_catalog` / `segments_list` read-only so they see the idea. Details in [`cdp-and-segments`](../cdp-and-segments/SKILL.md).
+1. **Extracted variables** — the conversation gives you more than a transcript. You can tell Boom what to **pull out of every conversation** as structured variables (`extraction_schema_set`): the mood/sentiment, whether a competitor was mentioned and which one, a reason, a date, any data point you care about. Afterward you use those variables to understand what happened at scale — and even to segment on them. This is what turns conversations into insight rather than just chat logs. Details in `analyze-results`.
+2. **Segments** — just like you fired one event by hand, if Boom has your customer data you can define an **audience** (a saved filter over the CDP, including on those extracted variables) and feed those people into a journey automatically. Show `segments_catalog` / `segments_list` read-only so they see the idea. Details in `cdp-and-segments`.
 3. **The shared inbox** — in the Boom app they can watch every conversation as it happens, jump in, and see where the AI handed off to a human.
 
 Then give them a few concrete use cases other teams run, so they can imagine their own:
@@ -110,4 +110,4 @@ End by asking which of these is closest to what *they* want to build — that's 
 - Only publish / send once the user says go — Hello World still sends a real WhatsApp message to a real phone.
 - Keep it encouraging and concrete. The win is that they *see it work* and leave with the mental model: journey (you) + conversation-toward-an-objective (the AI) + CDP (your contacts).
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model and [`boom-overview`](../boom-overview/SKILL.md) for the full map of skills.
+See the `boom-overview` skill for the domain model and the full map of skills.

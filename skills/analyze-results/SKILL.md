@@ -65,4 +65,4 @@ Email numbers come from the `email_stats_*` tools, not from transcripts or `mess
 | Opens and clicks are `null` for a campaign | Those emails went out without open/click tracking | Report delivery only and say opens weren't tracked |
 | Rates are `null` but counts are there | Fewer than 1,000 emails | Report the counts; percentages from small sends mislead |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+See the `boom-overview` skill for the domain model.

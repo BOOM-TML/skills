@@ -1,13 +1,13 @@
 ---
 name: phone-calls
-description: Use when the user wants Boom's AI to phone customers (PSTN): set up the voice agent, have it call a list for sales, collections, renewals, support or interviews, or fall back to WhatsApp when nobody answers. Covers voice_status, the phone-call voice, calling hours and the PLACE_CALL step. Triggers on "phone call", "llamada", "llamar a", "call our customers", "voice agent", "agente de voz", "AI calls", "PSTN".
+description: "Use when the user wants Boom's AI to phone customers (PSTN): set up the voice agent, have it call a list for sales, collections, renewals, support or interviews, or fall back to WhatsApp when nobody answers. Covers voice_status, the phone-call voice, calling hours and the PLACE_CALL step. Triggers on \"phone call\", \"llamada\", \"llamar a\", \"call our customers\", \"voice agent\", \"agente de voz\", \"AI calls\", \"PSTN\"."
 ---
 
 # AI phone calls
 
 Boom's voice agent can call a person's phone number and hold the conversation out loud, in Spanish (Mexico). It is **early access**: Boom turns it on per organization and provisions Mexican phone numbers for it. A call is a `PLACE_CALL` step with `transport: "PSTN"` inside an initiative's journey, so everything else (audience, objective, extraction, results) works as it does on WhatsApp.
 
-Build the journey with [`design-journey`](../design-journey/SKILL.md) and the initiative with [`launch-initiative`](../launch-initiative/SKILL.md). This skill covers what is specific to calls.
+Build the journey with `design-journey` and the initiative with `launch-initiative`. This skill covers what is specific to calls.
 
 ## Tools used
 
@@ -40,7 +40,7 @@ You cannot do these over MCP. Tell the user exactly what to click, and never say
 
 ## Configure the voice
 
-The phone voice lives in `voice/voice.yaml` in the agent's context, edited with `org_context_voice_set` (never `org_context_edit` on that file). Read the guide first (`org_context_guide`) and follow it; see [`edit-your-agent`](../edit-your-agent/SKILL.md) for drafts and review. Send a `patch` with only what changes; lists replace whole.
+The phone voice lives in `voice/voice.yaml` in the agent's context, edited with `org_context_voice_set` (never `org_context_edit` on that file). Read the guide first (`org_context_guide`) and follow it; see `edit-your-agent` for drafts and review. Send a `patch` with only what changes; lists replace whole.
 
 | Field | What it sets |
 |---|---|
@@ -82,7 +82,7 @@ ENTRY ─SENT→ PLACE_CALL(PSTN)
   ├─FAILED──────→ EXIT(call_failed)
   └─TIMEOUT─────→ EXIT(no_outcome)
 ```
-The WhatsApp fallback needs its own approved template ([`whatsapp-templates`](../whatsapp-templates/SKILL.md)). To retry a missed call later instead, put a `DELAY` before a second `PLACE_CALL`.
+The WhatsApp fallback needs its own approved template (`whatsapp-templates`). To retry a missed call later instead, put a `DELAY` before a second `PLACE_CALL`.
 
 Validate with `journeys_validate`, show the user the graph, and publish only on their explicit yes. Publish refuses a phone call when calls are off, the terms aren't accepted, no active number has a voice agent, or no LIVE voice release exists: `voice_status` names the same blockers.
 
@@ -109,4 +109,4 @@ Validate with `journeys_validate`, show the user the graph, and publish only on 
 | Step took `NOT_ALLOWED` | Outside calling hours, opted out, country not allowed, limits reached | Read the step's reason in `initiatives_participant_steps_list` |
 | Call answered, agent sounds wrong | `context` written for chat, or the voice settings | Rewrite for speech; adjust with `org_context_voice_set` |
 
-See [`CONTEXT.md`](../../CONTEXT.md) for the domain model.
+For the domain model, see the `boom-overview` skill.
