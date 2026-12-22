@@ -1,5 +1,7 @@
 # Changelog
 
+Skills reach users when they merge to `main`; "Unreleased" only means no installer version was tagged since.
+
 ## Unreleased
 
 - **Who gets a handed-off conversation.** `design-journey` documents `MANAGE_CONVERSATION`'s `assigneeUserId` (ESCALATE: assign the conversation to a teammate) and the new `escalateToUserId` (AGENT: the teammate who gets the agent's escalations instead of the whole team), the publish refusals (`ESCALATE_ASSIGNEE_NOT_MEMBER`, `ESCALATE_ASSIGNEE_NO_INBOX_ACCESS`), that ids come from `initiatives_list` owners or the user, and that campaigns set the same thing with `replies` on `initiatives_campaign_configure`.
