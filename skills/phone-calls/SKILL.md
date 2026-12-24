@@ -86,6 +86,16 @@ The WhatsApp fallback needs its own approved template (`whatsapp-templates`). To
 
 Validate with `journeys_validate`, show the user the graph, and publish only on their explicit yes. Publish refuses a phone call when calls are off, the terms aren't accepted, no active number has a voice agent, or no LIVE voice release exists: `voice_status` names the same blockers.
 
+## Written follow-ups after a call
+
+On a `conversation` call the native voice agent can offer to send something in writing ("¿te lo mando por WhatsApp?"): it records the event `call_follow_up_requested`, tells the caller they will get a message (never that it was already sent), and the organization's **one** follow-up journey sends it. It offers one only when all of these hold: the kill switch is on (Boom's, on by default), the voice is on native mode, it is not a test call, exactly one published journey is triggered on `call_follow_up_requested`, and the organization has a WhatsApp primary number or an SMS sender. Research calls never offer one. It offers only what the agent's call brief lists as sendable after a call, so add that to the brief (`org_context_edit_batch`, then publish for review) before promising anything.
+
+Set it up from the starter: `journeys_authoring_catalog` returns the `call-follow-up` example. Fill the WhatsApp/SMS `channelId` and template ids (`journeys_message_channels`, `journeys_message_templates`), `journeys_validate`, and publish only on the user's yes. Shape: ENTRY on the event, a DECISION on `canal_confirmado` when both channels exist, the send (SKIPPED goes to the hand-off), then a DECISION on `para`: `persona` escalates to a person, otherwise the chat agent delivers what was promised.
+
+- **One journey per organization.** A second published journey on that event is refused with `CALL_FOLLOW_UP_DUPLICATE`; edit the existing one and branch on `initiativeId` for per-campaign differences. Check `journeys_list` first.
+- **Hand-offs.** A person hand-off with nothing written lands on the call's thread in the shared inbox with an internal note; if a message went out, it lands on that conversation.
+- **Don't promise** a follow-up to the user until the journey is published and the brief lists what may be sent. A sweep alerts Boom about promised follow-ups that never started.
+
 ## Test, then launch
 
 1. Launch the initiative (`initiatives_launch`), then enroll **only the user's own phone** with `initiatives_participants_add`. Each person enrolled is called for real.
@@ -108,5 +118,6 @@ Validate with `journeys_validate`, show the user the graph, and publish only on 
 | Publish refused (terms, number, voice release) | A blocker `voice_status` lists in `missing` | Do the UI step it names, check `voice_status` again |
 | Step took `NOT_ALLOWED` | Outside calling hours, opted out, country not allowed, limits reached | Read the step's reason in `initiatives_participant_steps_list` |
 | Call answered, agent sounds wrong | `context` written for chat, or the voice settings | Rewrite for speech; adjust with `org_context_voice_set` |
+| Agent never offers to send something after a call | Not a `conversation` call, no single published `call_follow_up_requested` journey, no WhatsApp/SMS sender, or the brief doesn't list what can be sent | Walk the requirements in *Written follow-ups after a call* |
 
 For the domain model, see the `boom-overview` skill.
