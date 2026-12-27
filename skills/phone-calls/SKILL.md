@@ -5,7 +5,7 @@ description: "Use when the user wants Boom's AI to phone customers (PSTN): set u
 
 # AI phone calls
 
-Boom's voice agent can call a person's phone number and hold the conversation out loud, in Spanish (Mexico). It is **early access**: Boom turns it on per organization and provisions Mexican phone numbers for it. A call is a `PLACE_CALL` step with `transport: "PSTN"` inside an initiative's journey, so everything else (audience, objective, extraction, results) works as it does on WhatsApp.
+Boom's voice agent can call a person's phone number and hold the conversation out loud, in Spanish (Mexico). It is **early access**: Boom turns it on per organization, and the organization buys its own Mexican phone numbers in the app. A call is a `PLACE_CALL` step with `transport: "PSTN"` inside an initiative's journey, so everything else (audience, objective, extraction, results) works as it does on WhatsApp.
 
 Build the journey with `design-journey` and the initiative with `launch-initiative`. This skill covers what is specific to calls.
 
@@ -36,7 +36,7 @@ You cannot do these over MCP. Tell the user exactly what to click, and never say
 - **Accept the terms.** An organization admin accepts the AI phone calls terms ("Activar llamadas con IA"), which opens in Agent Studio › Voz or Ajustes › Teléfono. Accepting places no call and charges nothing. Publishing a journey with a phone call is refused until it's done.
 - **Test the voice.** In Agent Studio, **Probar** › Voz talks to the TEST voice in the browser, and **Llamarme** rings the user's own phone.
 - **Promote the voice to LIVE.** In Agent Studio, the ▾ next to **Enviar a producción** › **Versiones de las llamadas**. Real calls use only the LIVE release.
-- **Phone numbers.** Boom provisions the numbers and connects them to the agent. If `missing` names a number problem, the user asks Boom.
+- **Buy a phone number.** An organization admin buys one in Ajustes › Teléfono › Números › **Comprar números**, after accepting the terms: Mexican numbers, USD 10 a month each, up to 10. A bought number goes on the voice agent by itself and moves to LIVE when a release is promoted. For more numbers or more calls at once, **Pedir a Boom** on the same page. Say the monthly charge before they buy.
 
 ## Configure the voice
 
@@ -65,7 +65,7 @@ The initiative's `objective` and `context` brief the call. They are heard, not r
 
 ## The journey: `PLACE_CALL` by phone
 
-`PLACE_CALL` with `transport: "PSTN"` calls the participant's `phoneNumber` from the organization's numbers. No `channelId`, no call permission. For now it reaches Mexican numbers only.
+`PLACE_CALL` with `transport: "PSTN"` calls the participant's `phoneNumber` from the organization's numbers. No `channelId`, no call permission. It reaches the countries the organization allows in Ajustes › Teléfono (Mexico by default).
 
 - `voiceNumberId` (optional): pin one number from `voice_status`. Otherwise Boom picks one, keeping the number the person already heard from. Pin only a number whose row is `ACTIVE` with `hasAgent: true`: `missing` checks that *some* number can call, while publish checks the one you pinned.
 - `greeting` (optional): this step's opener, at most 300 characters, replacing the outbound opener. It must not mention the assistant or the recording; Boom appends that notice.
